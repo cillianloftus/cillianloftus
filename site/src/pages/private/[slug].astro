@@ -1,23 +1,47 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ProjectDetail from '../../components/ProjectDetail.astro';
+import ChapbookLanding from '../../components/ChapbookLanding.astro';
 import Lightbox from '../../components/Lightbox.astro';
-import { getPrivateProjects, sanityConfigured } from '../../lib/sanity';
+import { getPrivateProjects, getPrivateChapbooks, getPoems, sanityConfigured } from '../../lib/sanity';
 import { projectTypeLabels } from '../../lib/types';
 
+// Two different content types share this one route (both can be marked
+// private, see project.private / writing.private), so each generated path
+// is tagged with which kind it is, and the template below branches on that
+// rather than guessing from shape.
 export async function getStaticPaths() {
 	const projects = sanityConfigured ? await getPrivateProjects() : [];
-	return projects.map((project) => ({
+	const chapbooks = sanityConfigured ? await getPrivateChapbooks() : [];
+
+	const projectPaths = projects.map((project) => ({
 		params: { slug: project.slug },
-		props: { project },
+		props: { kind: 'project' as const, project },
 	}));
+
+	const chapbookPaths = await Promise.all(
+		chapbooks.map(async (entry) => ({
+			params: { slug: entry.slug },
+			props: { kind: 'chapbook' as const, entry, poems: await getPoems(entry._id) },
+		})),
+	);
+
+	return [...projectPaths, ...chapbookPaths];
 }
 
-const { project } = Astro.props;
-const typeLabels = projectTypeLabels(project.type);
+const props = Astro.props;
+const title =
+	props.kind === 'project' ? props.project.title : props.entry.title;
+const description = props.kind === 'project' ? projectTypeLabels(props.project.type) : props.entry.summary;
 ---
 
-<Base title={`${project.title} · Cillian Loftus`} description={typeLabels} noindex>
-	<ProjectDetail project={project} eyebrowLabel="Private" />
+<Base title={`${title} · Cillian Loftus`} description={description} noindex>
+	{
+		props.kind === 'project' ? (
+			<ProjectDetail project={props.project} eyebrowLabel="Private" />
+		) : (
+			<ChapbookLanding entry={props.entry} poems={props.poems} basePath={`/private/${props.entry.slug}`} eyebrowLabel="Private" />
+		)
+	}
 	<Lightbox />
 </Base>

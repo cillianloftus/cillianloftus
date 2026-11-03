@@ -1,29 +1,141 @@
 ---
+import type { PortableTextBlock } from '@portabletext/types';
 import Base from '../../layouts/Base.astro';
 import DrawingImage from '../../components/DrawingImage.astro';
 import Lightbox from '../../components/Lightbox.astro';
-import { getWritingEntries, portableTextToHtml, sanityConfigured } from '../../lib/sanity';
+import ChapbookLanding from '../../components/ChapbookLanding.astro';
+import { getWritingEntries, getPoems, portableTextToHtml, sanityConfigured } from '../../lib/sanity';
+import type { CitedImageBlock, FigureReferenceBlock, Poem } from '../../lib/types';
 
 const categoryLabels = {
 	article: 'Article',
 	poetry: 'Poetry',
 	dissertation: 'Dissertation',
+	chapbook: 'Chapbook',
+};
+
+// Phrased by the related piece's own category rather than a generic "Read
+// more", so the link says what it actually leads to.
+const relatedWritingLabels = {
+	article: 'Read the companion essay',
+	poetry: 'Read the related poem',
+	dissertation: 'Read the full dissertation',
+	chapbook: 'Read the chapbook',
 };
 
 export async function getStaticPaths() {
 	const entries = sanityConfigured ? await getWritingEntries() : [];
-	return entries.map((entry) => ({
-		params: { slug: entry.slug },
-		props: { entry },
-	}));
+	return Promise.all(
+		entries.map(async (entry) => ({
+			params: { slug: entry.slug },
+			props: { entry, poems: entry.category === 'chapbook' ? await getPoems(entry._id) : [] },
+		})),
+	);
 }
 
-const { entry } = Astro.props;
-const bodyHtml = portableTextToHtml(entry.body);
+const { entry, poems } = Astro.props as { entry: Awaited<ReturnType<typeof getWritingEntries>>[number]; poems: Poem[] };
+
+// The first related drawing (if any) gets the same hero treatment a
+// project page gives its own first drawing: the piece's one striking,
+// above-the-fold image. Every other related drawing is placed inline in
+// the body itself (see below), at the exact point a figureReference block
+// puts it, rather than in a separate end-of-page grid.
+const heroDrawing = entry.relatedDrawings?.[0];
+
+// entry.body is a mix of plain portable-text blocks and figureReference
+// blocks (a Drawing inserted at an exact point in the text, see the
+// writing schema). A top-level H2 marks a chapter: long pieces (the
+// dissertation) are split into chapters on this one page rather than
+// across several, and each gets an anchor so the chapter list below can
+// jump straight to it. Everything else (paragraphs, H3s, blockquotes,
+// lists) is batched into runs and handed to portableTextToHtml together,
+// since portable text needs consecutive list-item blocks grouped to
+// render a real <ul> rather than several, one per item.
+type Chunk =
+	| { kind: 'html'; html: string }
+	| { kind: 'figure'; drawing: FigureReferenceBlock['drawing'] }
+	| { kind: 'citedFigure'; cited: CitedImageBlock }
+	| { kind: 'heading'; text: string; id: string };
+
+function slugify(text: string): string {
+	return text
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/(^-|-$)/g, '');
+}
+
+type BodyBlock = PortableTextBlock | FigureReferenceBlock | CitedImageBlock;
+
+function isFigureReference(block: BodyBlock): block is FigureReferenceBlock {
+	return block._type === 'figureReference';
+}
+
+function isCitedImage(block: BodyBlock): block is CitedImageBlock {
+	return block._type === 'citedImage';
+}
+
+function buildChunks(body: typeof entry.body): Chunk[] {
+	const chunks: Chunk[] = [];
+	let buffer: PortableTextBlock[] = [];
+
+	function flushBuffer() {
+		if (buffer.length > 0) {
+			chunks.push({ kind: 'html', html: portableTextToHtml(buffer) });
+			buffer = [];
+		}
+	}
+
+	for (const block of body ?? []) {
+		if (isFigureReference(block)) {
+			flushBuffer();
+			chunks.push({ kind: 'figure', drawing: block.drawing });
+		} else if (isCitedImage(block)) {
+			flushBuffer();
+			chunks.push({ kind: 'citedFigure', cited: block });
+		} else if (block.style === 'h2') {
+			flushBuffer();
+			const text = (block.children ?? [])
+				.map((c) => ('text' in c && typeof c.text === 'string' ? c.text : ''))
+				.join('');
+			chunks.push({ kind: 'heading', text, id: slugify(text) });
+		} else {
+			buffer.push(block);
+		}
+	}
+	flushBuffer();
+	return chunks;
+}
+
+const chunks = buildChunks(entry.body);
+const chapterLinks = chunks.filter((c): c is Chunk & { kind: 'heading' } => c.kind === 'heading');
+
+// The bibliography isn't a body chunk (see writing.bibliography's own
+// schema field), so it never shows up in chapterLinks on its own: appended
+// here instead, once, so a long piece's jump-list can still reach it.
+const navLinks: { text: string; id: string }[] =
+	entry.bibliography && entry.bibliography.length > 0
+		? [...chapterLinks, { text: 'Bibliography', id: 'bibliography-heading' }]
+		: chapterLinks;
+
+function sizesAttrFor(size: string | undefined) {
+	if (size === 'full' || size === 'large') return '100vw';
+	return '(min-width: 700px) 50vw, 100vw';
+}
 ---
 
 <Base title={`${entry.title} · Cillian Loftus`} description={entry.summary}>
-	<article class="writing-entry" data-pagefind-body>
+	{
+		entry.category === 'chapbook' ? (
+			<ChapbookLanding
+				entry={entry}
+				poems={poems}
+				basePath={`/writing/${entry.slug}`}
+				eyebrowLabel="Writing"
+				eyebrowHref="/writing"
+				indexable
+			/>
+		) : (
+			<article class="writing-entry" data-pagefind-body>
 		<header>
 			<p class="eyebrow">
 				<a href="/writing">Writing</a> &middot; {categoryLabels[entry.category]}
@@ -34,9 +146,101 @@ const bodyHtml = portableTextToHtml(entry.body);
 					{new Date(entry.date).toLocaleDateString('en-IE', { year: 'numeric', month: 'long' })}
 				</time>
 			</p>
+			{
+				entry.awards && entry.awards.length > 0 && (
+					<ul class="entry-awards">
+						{entry.awards.map((award) => (
+							<li>{award}</li>
+						))}
+					</ul>
+				)
+			}
+			{
+				(entry.relatedWriting || entry.pdf) && (
+					<p class="entry-links">
+						{entry.relatedWriting && (
+							<a href={`/writing/${entry.relatedWriting.slug}`}>
+								{relatedWritingLabels[entry.relatedWriting.category]}
+							</a>
+						)}
+						{entry.pdf && (
+							// entry.pdf is a cross-origin cdn.sanity.io URL, served
+							// Content-Disposition: inline by default, and the download
+							// attribute is ignored cross-origin, so without ?dl this would
+							// just open the PDF instead of downloading it (same fix as
+							// cv.astro's cvHref).
+							<a href={`${entry.pdf}?dl`} download>
+								Download PDF
+							</a>
+						)}
+					</p>
+				)
+			}
 		</header>
 
-		<div class="entry-body" set:html={bodyHtml} />
+		{
+			heroDrawing && (
+				<div class="hero-thumb">
+					{/* Shorter cap than a project hero's (min(60vh, 44rem)): a
+					portrait-oriented cover image at that height pushed the chapter
+					list for a long piece like the dissertation well down the page.
+					This is a writing entry's own hero, not shared with
+					ProjectDetail.astro, so narrowing it here doesn't touch
+					anything else. */}
+					<DrawingImage drawing={heroDrawing} sizes="100vw" maxHeight="min(40vh, 28rem)" lightbox priority />
+					<p class="caption">{heroDrawing.caption}</p>
+				</div>
+			)
+		}
+
+		{
+			navLinks.length > 1 && (
+				<nav class="chapter-nav" aria-label="Chapters">
+					<ol>
+						{navLinks.map((chapter) => (
+							<li>
+								<a href={`#${chapter.id}`}>{chapter.text}</a>
+							</li>
+						))}
+					</ol>
+				</nav>
+			)
+		}
+
+		<div class="entry-body">
+			{
+				chunks.map((chunk) => {
+					if (chunk.kind === 'heading') {
+						return <h2 id={chunk.id}>{chunk.text}</h2>;
+					}
+					if (chunk.kind === 'figure') {
+						return (
+							<figure class="inline-figure">
+								<DrawingImage drawing={chunk.drawing} sizes={sizesAttrFor(chunk.drawing.size)} lightbox />
+								<figcaption class="caption">{chunk.drawing.caption}</figcaption>
+							</figure>
+						);
+					}
+					if (chunk.kind === 'citedFigure') {
+						return (
+							<figure class="inline-figure cited-figure">
+								<DrawingImage drawing={chunk.cited} sizes="(min-width: 700px) 75vw, 100vw" lightbox />
+								<figcaption>
+									<p class="caption">{chunk.cited.caption}</p>
+									<p class="cited-source">
+										Source:{' '}
+										<a href={chunk.cited.sourceUrl} target="_blank" rel="noopener noreferrer">
+											{chunk.cited.sourceCredit}
+										</a>
+									</p>
+								</figcaption>
+							</figure>
+						);
+					}
+					return <Fragment set:html={chunk.html} />;
+				})
+			}
+		</div>
 
 		{
 			entry.references && entry.references.length > 0 && (
@@ -61,22 +265,83 @@ const bodyHtml = portableTextToHtml(entry.body);
 		}
 
 		{
-			entry.pdf && (
-				<p class="pdf-link">
-					{/* entry.pdf is a cross-origin cdn.sanity.io URL, served
-					Content-Disposition: inline by default, and the download attribute
-					is ignored cross-origin, so without ?dl this would just open the
-					PDF instead of downloading it (same fix as cv.astro's cvHref). */}
-					<a href={`${entry.pdf}?dl`} download>
-						Download PDF
-					</a>
-				</p>
+			entry.bibliography && entry.bibliography.length > 0 && (
+				<section class="bibliography" aria-labelledby="bibliography-heading">
+					<h2 id="bibliography-heading">Bibliography</h2>
+					<ol class="bibliography-list">
+						{entry.bibliography.map((citation) => (
+							<li>{citation}</li>
+						))}
+					</ol>
+				</section>
 			)
 		}
+
 	</article>
+		)
+	}
 
 	<Lightbox />
 </Base>
+
+<script>
+	// Fixed-duration (not distance-proportional) so jumping from chapter 1
+	// to chapter 4 on a long page like the dissertation still feels quick,
+	// unlike native scrollIntoView(behavior: 'smooth'), which takes longer
+	// the further it has to travel. HEADER_OFFSET mirrors .entry-body
+	// h2's own scroll-margin-top (see the component's <style>), needed
+	// here too since this animates scroll position by hand rather than
+	// asking the browser to honor scroll-margin-top itself.
+	const HEADER_OFFSET = 96;
+	const DURATION = 350;
+
+	function easeOutCubic(t: number): number {
+		return 1 - Math.pow(1 - t, 3);
+	}
+
+	function initChapterNav() {
+		const nav = document.querySelector<HTMLElement>('.chapter-nav');
+		if (!nav) return;
+
+		nav.addEventListener('click', (e) => {
+			const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+			if (!link) return;
+			const id = link.getAttribute('href')?.slice(1);
+			const target = id ? document.getElementById(id) : null;
+			if (!id || !target) return;
+			e.preventDefault();
+
+			const startY = window.scrollY;
+			const targetY = target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+			if (reduceMotion) {
+				window.scrollTo(0, targetY);
+				history.pushState(null, '', `#${id}`);
+				return;
+			}
+
+			const startTime = performance.now();
+			function step(now: number) {
+				const progress = Math.min((now - startTime) / DURATION, 1);
+				window.scrollTo(0, startY + (targetY - startY) * easeOutCubic(progress));
+				if (progress < 1) {
+					requestAnimationFrame(step);
+				} else {
+					history.pushState(null, '', `#${id}`);
+				}
+			}
+			requestAnimationFrame(step);
+		});
+	}
+
+	// nav itself is part of the swapped DOM on every View Transition (not
+	// relocated elsewhere like the Lightbox), so a fresh element gets a
+	// fresh listener each time with nothing to clean up, same reasoning as
+	// Search.astro's init.
+	initChapterNav();
+	document.addEventListener('astro:page-load', initChapterNav);
+</script>
 
 <style>
 	.writing-entry {
@@ -118,11 +383,180 @@ const bodyHtml = portableTextToHtml(entry.body);
 		color: var(--color-text-muted);
 	}
 
+	/* Mirrors the body blockquote's own left-border treatment (below) so the
+	   two accent-colored callouts on this page read as the same visual
+	   language rather than two unrelated ad hoc treatments. */
+	.entry-awards {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3em;
+		margin-top: var(--space-2);
+	}
+
+	.entry-awards li {
+		padding-left: var(--space-2);
+		border-left: 2px solid var(--color-accent);
+		/* A flat 16px rather than --step-0 (which floors at 16px but grows
+		   to ~18px): this is a short badge-like label, not reading-length
+		   copy, so it doesn't need fluid scaling, just a size that stays
+		   put. */
+		font-size: 1rem;
+		font-weight: 500;
+		color: var(--color-accent);
+	}
+
+	/* Compact by design: an orientation/utility row at the top of the page
+	   (which version am I reading, where's the PDF), not a primary action,
+	   so it stays out of the way rather than reading like a button. Same
+	   small arrow-link treatment as colophon.astro's .source-link and
+	   404.astro's .back-link. Either or both of the two possible links
+	   (companion piece, PDF) can be present, laid out side by side with
+	   room to wrap on narrow screens rather than forced onto one line. */
+	.entry-links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-3);
+		margin-top: var(--space-2);
+	}
+
+	.entry-links a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--color-text-muted);
+		text-decoration: none;
+		transition: color 0.15s ease;
+	}
+
+	.entry-links a::after {
+		content: '→';
+		margin-left: 0.4em;
+		transition: transform 0.2s ease;
+	}
+
+	.entry-links a:hover,
+	.entry-links a:focus-visible {
+		color: var(--color-accent);
+	}
+
+	.entry-links a:hover::after,
+	.entry-links a:focus-visible::after {
+		transform: translateX(0.25em);
+	}
+
+	/* Same treatment as a project page's own hero (ProjectDetail.astro):
+	   shrink-wrapped to the image's resolved width rather than stretched
+	   full-width, and pinned left instead of centered. */
+	.hero-thumb {
+		display: flex;
+		flex-direction: column;
+		width: fit-content;
+		max-width: 100%;
+	}
+
+	.caption {
+		font-size: var(--step--1);
+		color: var(--color-text-muted);
+		margin-top: var(--space-1);
+	}
+
+	/* A plain jump-list, not styled as a feature in its own right: it only
+	   exists to get around the piece quickly once it's long enough to have
+	   chapters (chapterLinks.length > 1 in the frontmatter, so a
+	   single-chapter or chapterless piece like the essay never renders an
+	   empty or pointless one-item list). <ol> is still the right tag (order
+	   matters), but the browser's own "1. 2. 3." markers are redundant,
+	   each chapter's own title already starts with "01 · ", "02 · " etc. */
+	.chapter-nav ol {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5em;
+		list-style: none;
+		padding-left: 0;
+		font-size: var(--step-0);
+	}
+
+	.chapter-nav a {
+		color: var(--color-text-muted);
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		transition: color 0.15s ease;
+	}
+
+	.chapter-nav a:hover,
+	.chapter-nav a:focus-visible {
+		color: var(--color-accent);
+	}
+
+	/* A figureReference block placed inline in the body at exactly the
+	   point the source material had it, rather than in a separate
+	   end-of-page grid: stays within the body's own measure (its parent's
+	   max-width, same as a paragraph) rather than breaking out to the
+	   full article width, so a run of text, a figure, and more text reads
+	   as one continuous column. */
+	.inline-figure {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	/* Full width on mobile (a square or tall image is never excessively
+	   large there, the column itself is narrow), but on wider screens the
+	   same image at the body column's full width would be exactly as tall,
+	   which reads as oversized for a supporting figure. Capped height only
+	   past this breakpoint, overriding .drawing-image's default width: 100%
+	   with width: auto so it shrinks to match instead of distorting;
+	   align-items: flex-start on .inline-figure keeps it (and its caption)
+	   pinned to the text's left edge rather than centering once it's
+	   narrower than the column. */
+	@media (min-width: 700px) {
+		.inline-figure :global(.drawing-image) {
+			max-height: min(60vh, 32rem);
+			width: auto;
+			max-width: 100%;
+		}
+	}
+
+	/* A thin left border, muted rather than accent-colored (unlike
+	   .entry-awards/blockquote's accent border): enough to read as "this
+	   one's different" at a glance without competing with the accent color's
+	   own meaning elsewhere on the page. Keeps the "not the author's own
+	   work" distinction visible even placed inline among .inline-figures
+	   that are. */
+	.cited-figure {
+		padding-left: var(--space-3);
+		border-left: 2px solid var(--color-border);
+	}
+
+	.cited-source {
+		font-size: var(--step--1);
+		color: var(--color-text-muted);
+		margin-top: 0.2em;
+	}
+
+	.cited-source a {
+		color: inherit;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		transition: color 0.15s ease;
+	}
+
+	.cited-source a:hover,
+	.cited-source a:focus-visible {
+		color: var(--color-accent);
+	}
+
 	.entry-body {
-		/* Narrower than the header above it: a wide title reads fine since
-		   it's a handful of words, but body prose at the same width would
-		   run far past a comfortable line length. */
-		max-width: 75%;
+		/* Full width on mobile: there's no room to spare at that size, and a
+		   percentage-based max-width just shrinks the already-narrow column
+		   further for no benefit. Narrowed back down on larger screens
+		   (below), where a wide title reads fine since it's a handful of
+		   words, but body prose at the same width would run far past a
+		   comfortable line length. */
+		max-width: 100%;
 		/* --step-0 maxes out at 1.13rem (~18px) and floors at 1rem (16px) on
 		   narrow viewports, which lands almost exactly on the 18px that read
 		   right once compared directly against the larger lede size this
@@ -143,6 +577,12 @@ const bodyHtml = portableTextToHtml(entry.body);
 		   long-form reading that wants real pauses between paragraphs, not
 		   list rhythm. */
 		gap: 2.25rem;
+	}
+
+	@media (min-width: 700px) {
+		.entry-body {
+			max-width: 75%;
+		}
 	}
 
 	/* First-line indent, book-style, on every paragraph except the ones
@@ -181,6 +621,14 @@ const bodyHtml = portableTextToHtml(entry.body);
 		font-weight: 600;
 		letter-spacing: -0.01em;
 		line-height: 1.2;
+		/* Without this, jumping to a chapter (from .chapter-nav, or a
+		   shared #chapter-id link, or just the browser's back/forward)
+		   lands the heading flush against the top of the viewport, right
+		   under the sticky site-header (77px tall), hiding it. Matches
+		   HEADER_OFFSET in this page's own <script>, which animates the
+		   scroll position by hand for .chapter-nav clicks specifically
+		   rather than letting the browser honor this on its own. */
+		scroll-margin-top: 6rem;
 	}
 
 	.entry-body :global(h3) {
@@ -287,19 +735,34 @@ const bodyHtml = portableTextToHtml(entry.body);
 		color: var(--color-accent);
 	}
 
-	.pdf-link a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		font-weight: 500;
-		color: var(--color-text);
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
-		transition: color 0.15s ease;
+	/* The full citation list: deliberately plain and small, reference
+	   material rather than reading prose, so it stays out of
+	   .entry-body's paragraph styling entirely (no first-line indent,
+	   none of the larger reading-size type) rather than inheriting it. */
+	.bibliography {
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--color-border);
 	}
 
-	.pdf-link a:hover,
-	.pdf-link a:focus-visible {
-		color: var(--color-accent);
+	.bibliography h2 {
+		font-size: var(--step--1);
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--color-text-muted);
+		margin-bottom: var(--space-3);
+	}
+
+	.bibliography-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		font-size: var(--step--1);
+		color: var(--color-text-muted);
+	}
+
+	.bibliography-list li {
+		padding-left: 1.5em;
+		text-indent: -1.5em;
 	}
 </style>

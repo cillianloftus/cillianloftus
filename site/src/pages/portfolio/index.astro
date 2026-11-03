@@ -15,9 +15,9 @@ const projects = sanityConfigured ? await getProjects() : [];
 
 		<ul class="project-grid">
 			{
-				projects.map((project) => (
+				projects.map((project, index) => (
 					<li>
-						<ProjectCard project={project} />
+						<ProjectCard project={project} priority={index === 0} />
 					</li>
 				))
 			}

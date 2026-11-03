@@ -108,7 +108,7 @@ export interface SiteSettings {
 	socialLinks?: SocialLink[];
 }
 
-export type WritingCategory = 'article' | 'poetry' | 'dissertation';
+export type WritingCategory = 'article' | 'poetry' | 'dissertation' | 'chapbook';
 
 /** Supports a piece of writing but isn't the author's own work: a cited
  * photo or figure, not an illustration. Always credited and linked back to
@@ -121,15 +121,70 @@ export interface WritingReference {
 	sourceUrl: string;
 }
 
+/** A standalone Drawing inserted inline within a writing entry's body, at
+ * the exact point in the text it belongs (see writing.body's schema), as
+ * opposed to Drawing.relatedWriting, which only credits a drawing back to
+ * a piece without placing it anywhere specific in the text. */
+export interface FigureReferenceBlock {
+	_type: 'figureReference';
+	_key: string;
+	drawing: Drawing;
+}
+
+/** The same not-the-author's-own-work image as WritingReference, but
+ * placed inline in the body at an exact point rather than grouped into the
+ * entry's end-of-page references section. */
+export interface CitedImageBlock extends WritingReference {
+	_type: 'citedImage';
+	_key: string;
+}
+
 export interface WritingEntry {
+	_id: string;
 	slug: string;
 	title: string;
 	date: string;
 	category: WritingCategory;
 	summary?: string;
-	body?: PortableTextBlock[];
+	/** Surfaces this entry on the home page, same as project.featured. */
+	featured?: boolean;
+	body?: (PortableTextBlock | FigureReferenceBlock | CitedImageBlock)[];
 	pdf?: string;
 	references?: WritingReference[];
+	/** The full citation list, shown as its own section at the very end of
+	 * the page. Deliberately a plain string list rather than part of body:
+	 * citations need their own styling (no first-line indent, smaller
+	 * text), not the reading-prose treatment the rest of the entry gets. */
+	bibliography?: string[];
+	awards?: string[];
+	/** Standalone drawings made for this piece (see Drawing.relatedWriting):
+	 * currently only ever used for the entry page's hero image (the first
+	 * one), since every other related drawing is placed inline in the body
+	 * instead via a figureReference block. */
+	relatedDrawings?: Drawing[];
+	/** A companion piece, e.g. an essay linking to the longer dissertation
+	 * it was adapted from, or vice versa. */
+	relatedWriting?: { title: string; category: WritingCategory; slug: string };
+	/** Chapbook only (category === 'chapbook'). What each poem's position is
+	 * called: "Day" for a one-poem-a-day chapbook ("Day 014"), or something
+	 * else for a future, non-daily one. Falls back to "Day" if unset. */
+	sequenceLabel?: string;
+	/** Chapbook only. Password-gates this chapbook and every one of its
+	 * poems, same mechanism as Project.private, see getPrivateWritingEntry(). */
+	private?: boolean;
+}
+
+/** A single entry in a chapbook sequence (WritingEntry with category
+ * 'chapbook'). Identified by its position (order) and date rather than a
+ * title of its own, see writing/[slug]/[order].astro. `order` is a plain
+ * sequence position, not necessarily a day count: the parent chapbook's
+ * own `sequenceLabel` decides whether it reads as "Day 014" or something
+ * else, so a future, non-daily chapbook is just as valid a use of this. */
+export interface Poem {
+	order: number;
+	date: string;
+	body: PortableTextBlock[];
+	starred?: boolean;
 }
 
 export interface Photo {

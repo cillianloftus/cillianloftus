@@ -2,7 +2,7 @@ import { createClient, type SanityClient } from '@sanity/client';
 import { createImageUrlBuilder, type ImageUrlBuilder, type SanityImageSource } from '@sanity/image-url';
 import { toHTML } from '@portabletext/to-html';
 import type { PortableTextBlock } from '@portabletext/types';
-import type { Photo, Project, SiteSettings, StandaloneDrawing, WritingEntry } from './types';
+import type { Photo, Poem, Project, SiteSettings, StandaloneDrawing, WritingEntry } from './types';
 
 const projectId = import.meta.env.SANITY_PROJECT_ID;
 const dataset = import.meta.env.SANITY_DATASET || 'production';
@@ -164,13 +164,37 @@ export async function getPhotos(): Promise<Photo[]> {
 }
 
 const writingFields = /* groq */ `
+	_id,
 	"slug": slug.current,
 	title,
 	date,
 	category,
 	summary,
-	body,
+	featured,
+	sequenceLabel,
+	private,
+	awards,
+	body[]{
+		...,
+		_type == "figureReference" => {
+			"drawing": @->{
+				${drawingImageField},
+				caption,
+				alt,
+				projection,
+				medium,
+				size,
+			}
+		},
+		_type == "citedImage" => {
+			image{
+				...,
+				"aspectRatio": asset->metadata.dimensions.aspectRatio,
+			},
+		}
+	},
 	"pdf": pdf.asset->url,
+	bibliography,
 	references[]{
 		${drawingImageField},
 		caption,
@@ -178,11 +202,33 @@ const writingFields = /* groq */ `
 		sourceCredit,
 		sourceUrl,
 	},
+	"relatedDrawings": *[_type == "drawing" && relatedWriting._ref == ^._id] | order(_createdAt asc) {
+		${drawingImageField},
+		caption,
+		alt,
+		projection,
+		medium,
+		size,
+	},
+	"relatedWriting": relatedWriting->{ title, category, "slug": slug.current },
 `;
+
+// A chapbook (category == 'chapbook') is the only writing category that
+// carries its own `private` flag (see writing.ts's schema): every other
+// category is public by construction, so this filter is a no-op for them.
+const publicWritingFilter = /* groq */ `draft != true && !(category == "chapbook" && private == true)`;
 
 export async function getWritingEntries(): Promise<WritingEntry[]> {
 	return getClient().fetch(/* groq */ `
-		*[_type == "writing" && draft != true] | order(date desc) {
+		*[_type == "writing" && ${publicWritingFilter}] | order(date desc) {
+			${writingFields}
+		}
+	`);
+}
+
+export async function getFeaturedWritingEntries(): Promise<WritingEntry[]> {
+	return getClient().fetch(/* groq */ `
+		*[_type == "writing" && ${publicWritingFilter} && featured == true] | order(date desc) {
 			${writingFields}
 		}
 	`);
@@ -191,11 +237,55 @@ export async function getWritingEntries(): Promise<WritingEntry[]> {
 export async function getWritingEntry(slug: string): Promise<WritingEntry | null> {
 	return getClient().fetch(
 		/* groq */ `
-			*[_type == "writing" && slug.current == $slug && draft != true][0] {
+			*[_type == "writing" && slug.current == $slug && ${publicWritingFilter}][0] {
 				${writingFields}
 			}
 		`,
 		{ slug },
+	);
+}
+
+/** Mirrors getPrivateProjects()/getPrivateProject() (see sanity.ts's own
+ * earlier comment on those): only password-gated chapbooks, kept out of
+ * getWritingEntries()/getWritingEntry() by publicWritingFilter above. The
+ * password gate itself (worker/index.ts) is what actually protects these;
+ * this split just keeps them off the public /writing index and its build. */
+export async function getPrivateChapbooks(): Promise<WritingEntry[]> {
+	return getClient().fetch(/* groq */ `
+		*[_type == "writing" && category == "chapbook" && private == true && draft != true] | order(date desc) {
+			${writingFields}
+		}
+	`);
+}
+
+export async function getPrivateChapbook(slug: string): Promise<WritingEntry | null> {
+	return getClient().fetch(
+		/* groq */ `
+			*[_type == "writing" && slug.current == $slug && category == "chapbook" && private == true && draft != true][0] {
+				${writingFields}
+			}
+		`,
+		{ slug },
+	);
+}
+
+/** Every poem belonging to one chapbook, in sequence order. `order` is a
+ * plain position (1, 2, 3...), not necessarily a day count: see Poem's own
+ * type comment. Used by both the chapbook landing page and each poem's own
+ * page (for prev/next, jump-to, and the starred shortlist), public or
+ * private alike, privacy being a property of the parent chapbook, not of
+ * individual poems. */
+export async function getPoems(chapbookId: string): Promise<Poem[]> {
+	return getClient().fetch(
+		/* groq */ `
+			*[_type == "poem" && chapbook._ref == $chapbookId] | order(order asc) {
+				order,
+				date,
+				body,
+				starred,
+			}
+		`,
+		{ chapbookId },
 	);
 }
 

@@ -27,9 +27,14 @@ const photoItems = photos.map((photo) => ({
 
 		<ul class="photo-grid">
 			{
-				photoItems.map((photo) => (
+				photoItems.map((photo, index) => (
 					<li>
-						<DrawingImage drawing={photo} sizes="(min-width: 700px) 33vw, 50vw" lightbox />
+						<DrawingImage
+							drawing={photo}
+							sizes="(min-width: 700px) 33vw, 50vw"
+							lightbox
+							priority={index === 0}
+						/>
 						{(photo.displayCaption || photo.location) && (
 							<p class="photo-caption">{[photo.displayCaption, photo.location].filter(Boolean).join(' · ')}</p>
 						)}

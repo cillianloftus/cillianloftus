@@ -6,16 +6,20 @@ import type { Project } from '../lib/types';
 interface Props {
 	project: Project;
 	sizes?: string;
+	/** For whichever card is first in a grid (and so the page's LCP
+	 * element): skips lazy-loading the same way a project hero does,
+	 * see DrawingImage's own `priority` prop. */
+	priority?: boolean;
 }
 
-const { project, sizes = '(min-width: 700px) 50vw, 100vw' } = Astro.props;
+const { project, sizes = '(min-width: 700px) 50vw, 100vw', priority = false } = Astro.props;
 ---
 
 <a class="project-card" href={`/portfolio/${project.slug}`}>
 	{
 		project.drawings?.[0] && (
 			<div class="project-thumb" transition:name={`project-image-${project.slug}`}>
-				<DrawingImage drawing={project.drawings[0]} sizes={sizes} crop />
+				<DrawingImage drawing={project.drawings[0]} sizes={sizes} crop priority={priority} />
 			</div>
 		)
 	}
