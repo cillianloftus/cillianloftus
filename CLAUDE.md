@@ -300,9 +300,9 @@ section, deliberately not per-person access. Checked server-side in
 
 - **Site, content changes**: automatic. Publishing or unpublishing in Sanity
   fires a webhook that runs `.github/workflows/deploy.yml`.
-- **Site, code changes**: `git push` alone deploys nothing. Run the workflow
-  by hand from GitHub's Actions tab, or `npm run build && npx wrangler deploy`
-  from `site/`.
+- **Site, code changes**: automatic. A push to `main` that touches `site/` (or
+  the workflow file) runs the same workflow. It can also be run by hand from
+  GitHub's Actions tab.
 - **Studio**: always manual, `npm run build && npx wrangler deploy` from
   `studio/`. Not `sanity deploy`, which publishes to `*.sanity.studio`.
 
