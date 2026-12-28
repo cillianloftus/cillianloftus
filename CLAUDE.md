@@ -112,8 +112,14 @@ to assign it), so forcing one onto a non-architectural image would be a
 category error, not a shortcut.
 
 ### `writing`
-- title, slug, date, category (article | poetry | dissertation)
-- body (rich text), optional PDF attachment
+- title, slug, date, category (article | poetry | dissertation | chapbook)
+- body (rich text), optional PDF attachment. Body can embed a
+  `figureReference` (a standalone `drawing`, placed inline) or a
+  `citedImage` (same shape as a reference, placed inline)
+- summary, featured (home page), awards, bibliography (plain strings),
+  relatedWriting (companion piece)
+- Chapbook only: sequenceLabel ("Day" → "Day 014"), private (gates the
+  chapbook and all its poems under `/private`)
 - **references**: optional array of `{image, caption, alt, sourceCredit,
   sourceUrl}`. For images that support the piece but aren't the author's
   own work: a cited photo or figure, not an illustration. Rendered as its
@@ -126,6 +132,12 @@ category error, not a shortcut.
 - draft (boolean): excluded from build
 
 Articles and poetry share this type. Do not split into separate types.
+
+### `poem` (document)
+One entry in a chapbook: chapbook (reference to a `writing` with category
+chapbook), order (unique within the chapbook, builds the URL), date, body,
+starred. No title; identified by sequence label + padded order. One-off
+poems are plain `writing` entries with category poetry, not this.
 
 ### `photo` (document, standalone)
 Personal photography: image, optional caption, optional alt (falls back to
@@ -153,14 +165,20 @@ Settled: changing these later means redirects.
 /drawings                    filterable index of all drawings
 /writing                     writing index
 /writing/[slug]              includes the dissertation (how-much-does-a-cloud-weigh)
+/writing/[slug]/[order]      single chapbook poem
 /photography                 personal photography, separate from the portfolio
 /colophon
-/private/[slug]              password-protected work
+/private/[slug]              password-protected project or chapbook
+/private/[slug]/[order]      poem in a private chapbook
 /404
 /rss.xml
 ```
 
-301 redirects needed from the old site: `/aboutme`, `/portfolio`.
+301 redirects from the old site: `/aboutme` → `/cv` (`public/_redirects`).
+`/portfolio` exists on the new site, so it needs none.
+
+Private projects and chapbooks share `/private/[slug]`, so their slugs
+must not collide.
 
 ## Key features
 
@@ -772,3 +790,7 @@ linked to their source, kept off `/drawings`) and standalone drawings can
 link back to the writing entry they illustrate via `relatedWriting`. No
 real content in any of the three yet, all verified against temporarily
 patched-in test data before being reverted, nothing live in Sanity.
+
+Chapbooks are built (see `poem` and `writing` above): a landing page per
+chapbook plus one page per poem, public or private. One private chapbook
+is live at `/private/chapbook`.
