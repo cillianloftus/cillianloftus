@@ -1,0 +1,155 @@
+{
+	"title": "Part 1 Architectural Assistant",
+	"about": "Architecture student at the University of Limerick, having completed third year and currently on a work placement for professional experience before fourth year. Award-winning writer and researcher on AI infrastructure, with three years of studio work adapting existing buildings across Limerick City. Brings an analytical foundation from prior mathematics study, alongside strong design software skills and hands-on model-making experience.",
+	"experience": [
+		{
+			"title": "Student Architect",
+			"org": "Taylor McCarney Architects, Castlebar",
+			"dates": "September 2026 - Present",
+			"bullets": []
+		},
+		{
+			"title": "Crew Member",
+			"org": "McDonald’s, Castlebar",
+			"dates": "June 2022 - Present",
+			"bullets": [
+				"Provide customer service in a fast-paced environment, handling orders accurately and efficiently under pressure.",
+				"Support team operations across front-of-house and kitchen, adapting to whichever station the shift requires.",
+				"Train new team members on service standards and daily operations."
+			]
+		},
+		{
+			"title": "Full Stack Web Developer",
+			"org": "Freelance",
+			"dates": "August 2017 - September 2023",
+			"bullets": [
+				"Ran a freelance practice throughout secondary school and university.",
+				"Designed and developed custom websites and web-based applications for independent clients internationally.",
+				"Handled user interfaces, back-end architecture and database integrations across the full stack.",
+				"Sourced and managed clients independently, from initial brief through to delivery."
+			]
+		}
+	],
+	"education": [
+		{
+			"title": "Bachelor of Architecture (B.Arch)",
+			"org": "University of Limerick",
+			"dates": "2023 - Present",
+			"bullets": [
+				"School of Architecture (SAUL); third year of a five-year degree completed.",
+				"Three years of studio work centred on the adaptive reuse of existing buildings in Limerick City, including a multi-storey car park converted to housing, a church adapted as public space with shelter provision, and a laneway block reused as a healthcare centre."
+			]
+		},
+		{
+			"title": "Mathematics",
+			"org": "Trinity College Dublin",
+			"dates": "2020 - 2022",
+			"bullets": [
+				"Completed two years before transferring to Architecture at University of Limerick."
+			]
+		}
+	],
+	"research": [
+		{
+			"title": "How Much Does a Cloud Weigh?",
+			"org": "The Architecture of Artificial Intelligence in Ireland",
+			"dates": "May 2026",
+			"href": "/writing/how-much-does-a-cloud-weigh",
+			"bullets": [
+				"Examined the physical and infrastructural footprint of AI and cloud computing through a series of Irish case studies.",
+				"Primary research across two sites: a full-frontage photographic survey rectified into a building elevation where none existed, site mapping over aerial imagery, and national consumption figures compiled from CSO returns and planning submissions.",
+				"Argued that restrictions on Dublin’s grid have pushed data centre development into western regions ill-equipped to absorb it, shifting the burden rather than resolving it, and read these buildings as a new and largely unexamined rural typology.",
+				"Adapted into a standalone essay and Highly Commended in the RIAI Architecture Ireland Student Writing Prize 2026."
+			]
+		}
+	],
+	"awards": [
+		{
+			"title": "RIAI Architecture Ireland Student Writing Prize 2026, Highly Commended",
+			"org": "Royal Institute of the Architects of Ireland",
+			"description": "For “How Much Does a Cloud Weigh?”, adapted from the Y3 dissertation. Entries judged anonymously."
+		},
+		{
+			"title": "SAUL Dissertation Prize, 2026 - Joint Winner",
+			"org": "University of Limerick",
+			"description": "Judged by an external panel and presented at the opening of the Design@UL exhibition."
+		}
+	],
+	"skillGroups": [
+		{
+			"heading": "Design Software",
+			"levels": [
+				{
+					"label": "Advanced",
+					"items": [
+						"AutoCAD",
+						"Photoshop",
+						"InDesign"
+					]
+				},
+				{
+					"label": "Proficient",
+					"items": [
+						"Rhino",
+						"SketchUp",
+						"Revit"
+					]
+				},
+				{
+					"label": "Working Knowledge",
+					"items": [
+						"Grasshopper",
+						"Illustrator"
+					]
+				}
+			]
+		},
+		{
+			"heading": "Computational / Scripting",
+			"levels": [
+				{
+					"label": "Advanced",
+					"items": [
+						"Python",
+						"JavaScript",
+						"HTML",
+						"CSS"
+					]
+				},
+				{
+					"label": "Proficient",
+					"items": [
+						"SQL",
+						"Node.js",
+						"Git"
+					]
+				}
+			]
+		},
+		{
+			"heading": "Other",
+			"levels": [
+				{
+					"items": [
+						"Physical model-making",
+						"Microsoft Office (Excel, Word)"
+					]
+				}
+			]
+		}
+	],
+	"languages": [
+		{
+			"label": "Native",
+			"value": "English"
+		},
+		{
+			"label": "Fluent",
+			"value": "Irish"
+		},
+		{
+			"label": "Leaving Certificate",
+			"value": "French"
+		}
+	]
+}

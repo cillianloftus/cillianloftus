@@ -1,134 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/icons/Icon.astro';
+import { cvPdfPath, getCv } from '../lib/cv';
 import { getSiteSettings, sanityConfigured } from '../lib/sanity';
 
 const fallbackLocation = 'Castlebar, Co. Mayo';
 const fallbackEmail = 'cillianloftus@gmail.com';
-const fallbackCvHref = '/cillian-loftus-cv.pdf';
 
 const siteSettings = sanityConfigured ? await getSiteSettings() : null;
 
 const location = siteSettings?.location || fallbackLocation;
 const email = siteSettings?.email || fallbackEmail;
-// Sanity's file CDN serves with `Content-Disposition: inline` by default,
-// confirmed live (curl -I on the deployed cvFile URL), so the `download`
-// attribute below, being cross-origin, is silently ignored by the browser
-// and "Download PDF" just opens the PDF instead. `?dl` makes Sanity itself
-// send `Content-Disposition: attachment` (with the file's own original
-// filename), which works regardless of cross-origin `download` limits.
-// Doesn't apply to the local same-origin fallback, where `download` already
-// works on its own.
-const cvHref = siteSettings?.cvFile ? `${siteSettings.cvFile}?dl` : fallbackCvHref;
 
-const about =
-	'Architecture student at the University of Limerick, having completed third year and seeking a work placement for professional experience before fourth year. Award-winning writer and researcher on AI infrastructure, with three years of studio work adapting existing buildings across Limerick City. Brings an analytical foundation from prior mathematics study, alongside strong design software skills and hands-on model-making experience.';
-
-const experience = [
-	{
-		role: 'Student Architect',
-		org: 'Taylor McCarney Architects, Castlebar',
-		dates: 'September 2026 - Present',
-		bullets: [
-			
-		],
-	},
-	{
-		role: 'Crew Member',
-		org: 'McDonald’s, Castlebar',
-		dates: 'June 2022 - Present',
-		bullets: [
-			'Provide customer service in a fast-paced environment, handling orders accurately and efficiently under pressure.',
-			'Support team operations across front-of-house and kitchen, adapting to whichever station the shift requires.',
-			'Train new team members on service standards and daily operations.',
-		],
-	},
-	{
-		role: 'Full Stack Web Developer',
-		org: 'Freelance',
-		dates: 'August 2017 - September 2023',
-		bullets: [
-			'Ran a freelance practice throughout secondary school and university.',
-			'Designed and developed custom websites and web-based applications for independent clients internationally.',
-			'Handled user interfaces, back-end architecture and database integrations across the full stack.',
-			'Sourced and managed clients independently, from initial brief through to delivery.',
-		],
-	},
-];
-
-const education = [
-	{
-		degree: 'Bachelor of Architecture (B.Arch)',
-		org: 'University of Limerick',
-		dates: '2023 - Present',
-		bullets: [
-			'School of Architecture (SAUL); third year of a five-year degree completed.',
-			'Three years of studio work centred on the adaptive reuse of existing buildings in Limerick City, including a multi-storey car park converted to housing, a church adapted as public space with shelter provision, and a laneway block reused as a healthcare centre.',
-		],
-	},
-	{
-		degree: 'Mathematics',
-		org: 'Trinity College Dublin',
-		dates: '2020 - 2022',
-		bullets: ['Completed two years before transferring to Architecture at University of Limerick.'],
-	},
-];
-
-const research = [
-	{
-		title: 'How Much Does a Cloud Weigh?',
-		subtitle: 'The Architecture of Artificial Intelligence in Ireland',
-		dates: 'May 2026',
-		href: '/writing/how-much-does-a-cloud-weigh',
-		bullets: [
-			'Examined the physical and infrastructural footprint of AI and cloud computing through a series of Irish case studies.',
-			'Primary research across two sites: a full-frontage photographic survey rectified into a building elevation where none existed, site mapping over aerial imagery, and national consumption figures compiled from CSO returns and planning submissions.',
-			'Argued that restrictions on Dublin’s grid have pushed data centre development into western regions ill-equipped to absorb it, shifting the burden rather than resolving it, and read these buildings as a new and largely unexamined rural typology.',
-			'Adapted into a standalone essay and Highly Commended in the RIAI Architecture Ireland Student Writing Prize 2026.',
-		],
-	},
-];
-
-const awards = [
-	{
-		title: 'RIAI Architecture Ireland Student Writing Prize 2026, Highly Commended',
-		org: 'Royal Institute of the Architects of Ireland',
-		description: 'For "How Much Does a Cloud Weigh?", adapted from the Y3 dissertation. Entries judged anonymously.',
-	},
-	{
-		title: 'SAUL Dissertation Prize, 2026 - Joint Winner',
-		org: 'University of Limerick',
-		description: 'Judged by an external panel and presented at the opening of the Design@UL exhibition.',
-	},
-];
-
-const skillGroups = [
-	{
-		heading: 'Design Software',
-		levels: [
-			{ label: 'Advanced', items: ['AutoCAD', 'Photoshop', 'InDesign'] },
-			{ label: 'Proficient', items: ['Rhino', 'SketchUp', 'Revit'] },
-			{ label: 'Working Knowledge', items: ['Grasshopper', 'Illustrator'] },
-		],
-	},
-	{
-		heading: 'Computational / Scripting',
-		levels: [
-			{ label: 'Advanced', items: ['Python', 'JavaScript', 'HTML', 'CSS'] },
-			{ label: 'Proficient', items: ['SQL', 'Node.js', 'Git'] },
-		],
-	},
-	{
-		heading: 'Other',
-		levels: [{ label: '', items: ['Physical model-making', 'Microsoft Office (Excel, Word)'] }],
-	},
-];
-
-const languages = [
-	{ label: 'Native', value: 'English' },
-	{ label: 'Fluent', value: 'Irish' },
-	{ label: 'Leaving Certificate', value: 'French' },
-];
+const { title, about, experience, education, research, awards, skillGroups, languages } = await getCv();
 ---
 
 <Base
@@ -140,7 +24,7 @@ const languages = [
 			<div>
 				<p class="eyebrow">Curriculum Vitae</p>
 				<h1 data-pagefind-meta="title">Cillian Loftus</h1>
-				<p class="cv-title">Part 1 Architectural Assistant</p>
+				{title && <p class="cv-title">{title}</p>}
 				<ul class="cv-contact">
 					<li>
 						<Icon name="location" size={14} />
@@ -152,7 +36,7 @@ const languages = [
 					</li>
 				</ul>
 			</div>
-			<a class="cv-download" href={cvHref} download="Cillian Loftus - CV.pdf">Download PDF</a>
+			<a class="cv-download" href={cvPdfPath} download="Cillian Loftus - CV.pdf">Download PDF</a>
 		</header>
 
 		<div class="cv-layout">
@@ -228,15 +112,17 @@ const languages = [
 						{
 							experience.map((job) => (
 								<li class="entry">
-									<h3>{job.role}</h3>
+									<h3>{job.title}</h3>
 									<p class="entry-meta">
-										{job.org} &middot; {job.dates}
+										{[job.org, job.dates].filter(Boolean).join(' · ')}
 									</p>
-									<ul class="entry-bullets">
-										{job.bullets.map((bullet) => (
-											<li>{bullet}</li>
-										))}
-									</ul>
+									{job.bullets.length > 0 && (
+										<ul class="entry-bullets">
+											{job.bullets.map((bullet) => (
+												<li>{bullet}</li>
+											))}
+										</ul>
+									)}
 								</li>
 							))
 						}
@@ -249,15 +135,17 @@ const languages = [
 						{
 							education.map((entry) => (
 								<li class="entry">
-									<h3>{entry.degree}</h3>
+									<h3>{entry.title}</h3>
 									<p class="entry-meta">
-										{entry.org} &middot; {entry.dates}
+										{[entry.org, entry.dates].filter(Boolean).join(' · ')}
 									</p>
-									<ul class="entry-bullets">
-										{entry.bullets.map((bullet) => (
-											<li>{bullet}</li>
-										))}
-									</ul>
+									{entry.bullets.length > 0 && (
+										<ul class="entry-bullets">
+											{entry.bullets.map((bullet) => (
+												<li>{bullet}</li>
+											))}
+										</ul>
+									)}
 								</li>
 							))
 						}
@@ -274,13 +162,15 @@ const languages = [
 										{entry.href ? <a href={entry.href}>{entry.title}</a> : entry.title}
 									</h3>
 									<p class="entry-meta">
-										{entry.subtitle} &middot; {entry.dates}
+										{[entry.org, entry.dates].filter(Boolean).join(' · ')}
 									</p>
-									<ul class="entry-bullets">
-										{entry.bullets.map((bullet) => (
-											<li>{bullet}</li>
-										))}
-									</ul>
+									{entry.bullets.length > 0 && (
+										<ul class="entry-bullets">
+											{entry.bullets.map((bullet) => (
+												<li>{bullet}</li>
+											))}
+										</ul>
+									)}
 								</li>
 							))
 						}

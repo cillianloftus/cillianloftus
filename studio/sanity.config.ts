@@ -27,8 +27,9 @@ export default defineConfig({
 							.title('Site Settings')
 							.id('siteSettings')
 							.child(S.document().schemaType('siteSettings').documentId('siteSettings')),
+						S.listItem().title('CV').id('cv').child(S.document().schemaType('cv').documentId('cv')),
 						S.divider(),
-						...S.documentTypeListItems().filter((item) => item.getId() !== 'siteSettings'),
+						...S.documentTypeListItems().filter((item) => !['siteSettings', 'cv'].includes(item.getId() ?? '')),
 					]),
 		}),
 		visionTool(),

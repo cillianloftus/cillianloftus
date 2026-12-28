@@ -8,13 +8,14 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "postbuild": "pagefind --site dist",
+    "postbuild": "node scripts/cv-pdf.mjs && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "@portabletext/to-html": "^6.0.0",
     "@portabletext/types": "^4.0.2",
@@ -29,6 +30,7 @@
     "@astrojs/check": "^0.9.10",
     "@cloudflare/workers-types": "^5.20260911.1",
     "pagefind": "^1.5.2",
+    "playwright-core": "^1.66.1",
     "typescript": "^6.0.3"
   }
 }

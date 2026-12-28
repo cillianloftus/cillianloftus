@@ -142,7 +142,15 @@ plain responsive grid rather than the hand-rolled masonry `/drawings` and
 project pages use.
 
 ### `siteSettings`
-Bio, contact details, CV file. Nothing in this category should be hardcoded.
+Bio and contact details. Nothing in this category should be hardcoded.
+`cvFile` is retired, the CV PDF is generated (see Key features).
+
+### `cv` (single document)
+Everything on `/cv` and in its PDF, except location and email, which come
+from `siteSettings`: title, about, experience, education, research, awards,
+skillGroups, languages. Experience is newest first; the PDF relies on that.
+Until it's first published, both the site and the Studio's pre-filled text
+come from `site/src/lib/cv-default.json`.
 
 ## URL structure
 
@@ -243,6 +251,15 @@ section, deliberately not per-person access. Checked server-side in
 - `/pagefind/pagefind.js` is imported through a `Function` constructor to hide
   it from Vite (vitejs/vite#18551). Don't simplify it to a plain `import()`.
 
+**CV PDF** (`cv-print.astro`, `scripts/cv-pdf.mjs`): the `/cv` download button
+serves a one-page A4 PDF made on every build from the same data as the page.
+- `postbuild` prints `/cv-print` with an installed Chrome or Edge
+  (`CHROME_PATH` overrides), then deletes that page from `dist/`.
+- The page fits itself: the largest text and spacing that fit, never under
+  8.4pt. Past that it leaves off points from the oldest jobs and the build
+  prints a warning for each. If it still can't fit, the build fails.
+- Work on its design at `/cv-print` in `npm run dev`.
+
 **Images in writing**: which mechanism to use depends on who made the image.
 - The author's own drawing, map or chart: a standalone `drawing` with
   `relatedWriting` set. It appears on `/drawings`. The first one is the
@@ -290,11 +307,6 @@ section, deliberately not per-person access. Checked server-side in
 - **Pyodide / PyScript**: no Python in the browser.
 - **Side-by-side project hero and description**: only works with a long
   description.
-
-## Not yet decided
-
-- CV as structured data rendering to both web and PDF, versus simply
-  uploading a PDF. Start with the PDF.
 
 ## Deploying
 
