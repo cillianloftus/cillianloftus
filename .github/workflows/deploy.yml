@@ -1,18 +1,33 @@
 name: Deploy site
 
-# Two ways to trigger a deploy:
+# Three ways to trigger a deploy:
+# - push to main that touches the site, so merged code goes live by itself.
+#   Studio-only and docs-only changes are skipped, neither is part of what
+#   this workflow deploys.
 # - repository_dispatch, fired by a Sanity webhook whenever content is
 #   published (see the Studio webhook config for the exact filter used,
 #   it only fires on real publishes, not on every draft autosave).
 # - workflow_dispatch, so a deploy can also be run manually from the
 #   Actions tab in GitHub without needing to publish something first.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/deploy.yml'
   repository_dispatch:
     types: [sanity-publish]
   workflow_dispatch: {}
 
 permissions:
   contents: read
+
+# One deploy at a time, so an older build can never finish last and overwrite
+# a newer one. A running deploy is left to finish; of any that queue up behind
+# it, only the newest runs, which is enough since each builds everything.
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
 
 jobs:
   deploy:
