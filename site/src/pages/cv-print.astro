@@ -15,7 +15,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 const cv = await getCv();
 const settings = sanityConfigured ? await getSiteSettings() : null;
 const location = settings?.location || 'Castlebar, Co. Mayo';
-const email = settings?.email || 'cillianloftus@gmail.com';
+const email = settings?.email || 'hello@cillianloftus.com';
 
 const sections: { heading: string; entries: CvEntry[]; id: string }[] = [
 	{ heading: 'Work experience', entries: cv.experience, id: 'experience' },
