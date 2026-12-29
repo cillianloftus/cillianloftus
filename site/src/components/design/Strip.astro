@@ -1,0 +1,236 @@
+---
+/** The phone's sticky header: it takes the colour and name of the section
+ * touching it, and Menu opens a small panel under it. */
+import Icon from './Icon.astro';
+import { AREAS, type Area } from '../../lib/design';
+import { getSiteInfo } from '../../lib/settings';
+
+export interface Props {
+	area: Area;
+	home?: boolean;
+}
+
+const { area, home = false } = Astro.props;
+const start = AREAS.find((a) => a.id === area)!;
+const { socialLinks } = await getSiteInfo();
+const icons = ['email', 'linkedin', 'github', 'instagram', 'pinterest'] as const;
+const links = [
+	{ name: 'CV', href: '/cv', icon: 'cv' as const },
+	...icons.flatMap((icon) =>
+		socialLinks.filter((link) => link.icon === icon).map((link) => ({ name: link.name, href: link.href, icon })),
+	),
+];
+---
+
+<nav class:list={['strip', start.colour]} aria-label="Site">
+	<a class="who" href="/">Cillian Loftus</a>
+	<span class="where">{start.label}</span>
+	<details class="menu">
+		<summary><span class="closed">Menu</span><span class="opened">Close</span></summary>
+		<div class="drop">
+			<ul>
+				<li><a href="/" aria-current={home ? 'page' : undefined}><i class="home"></i>Home</a></li>
+				{
+					AREAS.map((a) => (
+						<li>
+							<a href={a.href} data-area-link={a.id}>
+								<i class={a.colour} />
+								{a.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+			<ul class="out">
+				{
+					links.map((link) => (
+						<li>
+							<a href={link.href}>
+								<Icon name={link.icon} />
+								{link.name}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</details>
+</nav>
+
+<script define:vars={{ areas: AREAS }} is:inline>
+	// Listeners on window and document outlive a client-side navigation, so
+	// they are added once and look the header up each time.
+	if (!window.__strip) {
+		window.__strip = true;
+		let queued = false;
+
+		const update = () => {
+			queued = false;
+			const strip = document.querySelector('.strip');
+			if (!strip) return;
+			const edge = strip.getBoundingClientRect().bottom + 1;
+			const sections = document.querySelectorAll('[data-area]');
+			if (!sections.length) return;
+			let id = sections[0].dataset.area;
+			sections.forEach((section) => {
+				if (section.getBoundingClientRect().top <= edge) id = section.dataset.area;
+			});
+			const area = areas.find((a) => a.id === id);
+			if (!area || strip.classList.contains(area.colour)) return;
+			areas.forEach((a) => strip.classList.remove(a.colour));
+			strip.classList.add(area.colour);
+			strip.querySelector('.where').textContent = area.label;
+		};
+
+		const queue = () => {
+			if (!queued) {
+				queued = true;
+				requestAnimationFrame(update);
+			}
+		};
+
+		const shut = () => document.querySelector('.menu[open]')?.removeAttribute('open');
+
+		addEventListener('scroll', queue, { passive: true });
+		addEventListener('resize', queue);
+		document.addEventListener('astro:page-load', queue);
+		document.addEventListener('click', (event) => {
+			const menu = document.querySelector('.menu[open]');
+			if (menu && (!menu.contains(event.target) || event.target.closest('a'))) shut();
+		});
+		document.addEventListener('keydown', (event) => {
+			const menu = document.querySelector('.menu[open]');
+			if (event.key !== 'Escape' || !menu) return;
+			shut();
+			menu.querySelector('summary').focus();
+		});
+		// Opening the menu brings the header to the top first, so the panel
+		// hangs from it.
+		document.addEventListener(
+			'toggle',
+			(event) => {
+				if (!event.target.matches?.('.menu') || !event.target.open) return;
+				const top = event.target.closest('.strip').getBoundingClientRect().top;
+				if (top > 1) scrollBy(0, top);
+			},
+			true,
+		);
+		queue();
+	}
+</script>
+
+<style>
+	.strip {
+		position: sticky;
+		top: 0;
+		z-index: 5;
+		display: flex;
+		align-items: center;
+		height: var(--bar);
+		padding: 0 var(--m);
+		border-bottom: var(--rule);
+	}
+
+	.who {
+		font-weight: 600;
+		line-height: 49px;
+		text-decoration: none;
+	}
+
+	.where {
+		flex: 1;
+		padding-left: 12px;
+		white-space: nowrap;
+	}
+
+	summary {
+		height: 49px;
+		padding-left: 20px;
+		font-weight: 600;
+		line-height: 49px;
+		list-style: none;
+		cursor: pointer;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.menu:not([open]) .opened,
+	.menu[open] .closed {
+		display: none;
+	}
+
+	.drop {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		left: 0;
+		display: grid;
+		grid-template-columns: 3fr 2fr;
+		padding-block: 6px;
+		background: #fff;
+		color: var(--ink);
+		border-bottom: var(--rule-ink);
+	}
+
+	.drop a {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 46px;
+		padding: 0 var(--m);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.drop a[aria-current] {
+		text-decoration: underline;
+	}
+
+	.out a {
+		font-weight: 400;
+	}
+
+	i {
+		width: 18px;
+		height: 18px;
+	}
+
+	i.home {
+		background: var(--ink);
+	}
+
+	i.white {
+		border: var(--rule-ink);
+	}
+
+	/* Background and line fade together; the words flip where both inks read
+	   about equally well on the mixed colour. */
+	@media (prefers-reduced-motion: no-preference) {
+		.strip {
+			transition:
+				background-color 0.12s linear,
+				border-color 0.12s linear,
+				color 0.01s linear 0.02s;
+		}
+
+		.strip:is(.terra, .blue) {
+			transition-delay: 0s, 0s, 0.08s;
+		}
+	}
+
+	@media (max-width: 340px) {
+		.who,
+		.where {
+			white-space: nowrap;
+			font-size: 16px;
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.strip {
+			display: none;
+		}
+	}
+</style>

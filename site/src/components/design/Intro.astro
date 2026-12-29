@@ -1,0 +1,241 @@
+---
+/** Name, three facts, About me, four links and the coloured list. The top of
+ * the home page on a phone; the still left column on a computer. One copy in
+ * the DOM, restyled. */
+import Icon from './Icon.astro';
+import { ABOUT, AREAS, JOB, PLACE, STUDIO_URL, type Area } from '../../lib/design';
+import { getSiteInfo } from '../../lib/settings';
+
+export interface Props {
+	/** The home page's name is its heading; elsewhere it links home. */
+	home?: boolean;
+	/** The section being looked at, shown as a taller band on computers. */
+	current?: Area;
+	counts: Partial<Record<Area, number>>;
+}
+
+const { home = false, current, counts } = Astro.props;
+const { socialLinks } = await getSiteInfo();
+const social = (icon: string) => socialLinks.find((link) => link.icon === icon);
+const links = [
+	{ label: 'CV', href: '/cv', icon: 'cv' as const },
+	{ label: 'Email', href: social('email')?.href, icon: 'email' as const },
+	{ label: 'LinkedIn', href: social('linkedin')?.href, icon: 'linkedin' as const },
+	{ label: 'Instagram', href: social('instagram')?.href, icon: 'instagram' as const },
+].filter((link) => link.href);
+---
+
+<header class:list={['intro', { home }]}>
+	<div class="top">
+		{home ? <h1 class="name">Cillian Loftus</h1> : <a class="name" href="/">Cillian Loftus</a>}
+		<div class="about-me">
+			<ul class="facts-list">
+				<li><Icon name="place" /><span><span class="sr">Place: </span>{PLACE}</span></li>
+				<li><Icon name="job" /><span><span class="sr">Job: </span>{JOB}</span></li>
+				<li><Icon name="studio" /><span>Founder of <a href={STUDIO_URL}>Studio Loftus</a></span></li>
+			</ul>
+			<p class="about">{ABOUT}</p>
+			<ul class="links" aria-label="Links">
+				{
+					links.map((link) => (
+						<li>
+							<a href={link.href}>
+								<Icon name={link.icon} />
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
+	<nav class="key" aria-label="Kinds of work">
+		{
+			AREAS.map((area) => (
+				<a class:list={[area.colour, { on: area.id === current }]} href={area.href} aria-current={area.id === current ? 'true' : undefined}>
+					{area.label}
+					<small>{counts[area.id]}</small>
+				</a>
+			))
+		}
+	</nav>
+</header>
+
+<style>
+	/* Off the home page the phone layout uses the sticky header alone. */
+	.intro:not(.home) {
+		display: none;
+	}
+
+	.name {
+		display: block;
+		padding: 40px var(--m) 38px;
+		border-bottom: var(--rule-ink);
+		font-size: calc(var(--big) * 1.2);
+		font-weight: 600;
+		line-height: 1.06;
+		letter-spacing: -0.018em;
+		white-space: nowrap;
+		text-decoration: none;
+	}
+
+	.about-me {
+		padding: 22px var(--m) 0;
+	}
+
+	li,
+	li a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.facts-list li {
+		min-height: 36px;
+		font-size: clamp(14px, 3.8vw, 17px);
+		letter-spacing: -0.012em;
+		white-space: nowrap;
+	}
+
+	.facts-list a {
+		display: inline;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
+		text-decoration-thickness: 1.5px;
+	}
+
+	.about {
+		max-width: 34em;
+		margin: 20px 0 22px;
+		font-size: 16px;
+		line-height: 1.5;
+	}
+
+	.links {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		padding-bottom: 14px;
+	}
+
+	.links a {
+		min-height: 44px;
+		font-size: clamp(14px, 3.8vw, 17px);
+		font-weight: 600;
+		letter-spacing: -0.012em;
+		text-decoration: none;
+	}
+
+	.key {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.key a {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		padding: 17px var(--m) 18px;
+		font-size: 28px;
+		font-weight: 600;
+		line-height: 1.15;
+		letter-spacing: -0.015em;
+		text-decoration: none;
+	}
+
+	.key small {
+		font: 400 15px/1.4 var(--mono);
+		letter-spacing: 0;
+	}
+
+	@media (max-width: 340px) {
+		.facts-list li {
+			white-space: normal;
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.intro,
+		.intro:not(.home) {
+			position: sticky;
+			top: 0;
+			display: flex;
+			flex-direction: column;
+			align-self: start;
+			height: 100vh;
+			overflow-y: auto;
+			border-right: var(--rule-ink);
+		}
+
+		.top {
+			padding: 44px 34px 28px;
+		}
+
+		.name {
+			padding: 0;
+			margin-bottom: 36px;
+			border: 0;
+			font-size: 34px;
+			line-height: 1.04;
+			letter-spacing: -0.02em;
+		}
+
+		.about-me {
+			padding: 0;
+		}
+
+		.facts-list li {
+			min-height: 32px;
+			font-size: 15px;
+		}
+
+		.about {
+			max-width: 23em;
+			font-size: 15px;
+		}
+
+		.links {
+			padding: 0;
+		}
+
+		.links a {
+			min-height: 40px;
+			font-size: 15px;
+		}
+
+		.key {
+			flex: none;
+			margin-top: auto;
+		}
+
+		.key a {
+			padding: 15px 34px 16px;
+			font-size: 21px;
+		}
+
+		.key a.on {
+			padding-block: 27px 28px;
+		}
+	}
+
+	@media (min-width: 1200px) and (max-width: 1359px) {
+		.top {
+			padding-inline: 28px;
+		}
+
+		.name {
+			font-size: 30px;
+		}
+
+		.facts-list li {
+			align-items: flex-start;
+			padding-block: 5px;
+			line-height: 1.35;
+			white-space: normal;
+		}
+
+		.key a {
+			padding-inline: 28px;
+		}
+	}
+</style>

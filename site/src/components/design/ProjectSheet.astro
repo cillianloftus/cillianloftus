@@ -1,0 +1,82 @@
+---
+/** A project on one screen: photo, facts, its line drawing in white on
+ * terracotta, a sentence, and a way in. */
+import Sheet from './Sheet.astro';
+import { urlFor } from '../../lib/sanity';
+import { projectTypeLabels, type Project } from '../../lib/types';
+
+interface Props {
+	project: Project;
+	/** One or two sentences. */
+	summary: string;
+	/** A white-on-transparent version of one of the drawings. */
+	lineDrawing?: { src: string; width: number; height: number; alt: string };
+}
+
+const { project, summary, lineDrawing } = Astro.props;
+const href = `/portfolio/${project.slug}`;
+const photo = project.drawings[0];
+const widths = [400, 600, 900, 1200, 1600];
+const type = projectTypeLabels(project.type);
+const facts = [
+	['Place', project.location],
+	['Year', project.date?.slice(0, 4)],
+	// Sentence case: "Adaptive reuse, healthcare".
+	['Type', type && type[0] + type.slice(1).toLowerCase()],
+	['Role', project.role],
+].filter((fact): fact is [string, string] => Boolean(fact[1]));
+---
+
+<Sheet colour="terra" area="projects" tall>
+	<div class="head">
+		<p class="kicker">Projects</p>
+		<h2 class="title"><a href={href}>{project.title}</a></h2>
+	</div>
+	<div class="row">
+		{
+			photo && (
+				<a class="pic" href={href} tabindex="-1" aria-hidden="true">
+					<img
+						src={urlFor(photo.image).width(900).auto('format').url()}
+						srcset={widths.map((w) => `${urlFor(photo.image).width(w).auto('format').url()} ${w}w`).join(', ')}
+						sizes="(min-width: 1200px) 510px, 60vw"
+						width="900"
+						height={Math.round(900 / photo.image.aspectRatio)}
+						alt=""
+						loading="lazy"
+						decoding="async"
+						transition:name={`project-image-${project.slug}`}
+					/>
+				</a>
+			)
+		}
+		<div class="info">
+			<dl class="facts">
+				{
+					facts.map(([term, value]) => (
+						<div>
+							<dt>{term}</dt>
+							<dd>{value}</dd>
+						</div>
+					))
+				}
+			</dl>
+			<div class="actions"><a class="go" href={href}>All {project.drawings.length} drawings</a></div>
+		</div>
+	</div>
+	{
+		lineDrawing && (
+			<div class="band">
+				<img
+					src={lineDrawing.src}
+					width={lineDrawing.width}
+					height={lineDrawing.height}
+					alt={lineDrawing.alt}
+					loading="lazy"
+					decoding="async"
+				/>
+			</div>
+		)
+	}
+	<p class="text"><span>{summary}</span></p>
+</Sheet>

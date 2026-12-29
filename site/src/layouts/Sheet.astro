@@ -1,0 +1,61 @@
+---
+/** The redesigned page shell. Pages still on Base.astro move here as they are
+ * rebuilt. */
+import Head, { type Props as HeadProps } from '../components/Head.astro';
+import Intro from '../components/design/Intro.astro';
+import Strip from '../components/design/Strip.astro';
+import Footer from '../components/design/Footer.astro';
+import type { Area } from '../lib/design';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '../styles/design.css';
+
+interface Props extends HeadProps {
+	/** The section the sticky header starts on. */
+	area: Area;
+	/** Entry counts for the coloured list. */
+	counts: Partial<Record<Area, number>>;
+	home?: boolean;
+	current?: Area;
+}
+
+const { area, counts, home = false, current, ...head } = Astro.props;
+---
+
+<html lang="en">
+	<head>
+		<Head {...head} />
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<div class="frame">
+			<Intro home={home} current={current} counts={counts} />
+			<div class="page">
+				<Strip area={area} home={home} />
+				<main id="main">
+					<slot />
+				</main>
+				<Footer />
+			</div>
+		</div>
+	</body>
+</html>
+
+<style>
+	@media (min-width: 1200px) {
+		.frame {
+			display: grid;
+			grid-template-columns: 420px minmax(0, 1fr);
+			max-width: 1440px;
+			margin: 0 auto;
+		}
+	}
+
+	@media (min-width: 1200px) and (max-width: 1359px) {
+		.frame {
+			grid-template-columns: 320px minmax(0, 1fr);
+		}
+	}
+</style>

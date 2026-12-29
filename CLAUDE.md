@@ -277,6 +277,14 @@ section, deliberately not per-person access. Checked server-side in
 - The one above-the-fold image on a page gets `DrawingImage`'s `priority`
   prop (eager, high fetch priority). Everything else stays lazy.
 
+## Redesign (in progress, on a branch)
+
+The home page uses the new design: `layouts/Sheet.astro`,
+`components/design/`, `styles/design.css` and `styles/sheet.css`. Every other
+page is still on `Base.astro` and `global.css` until rebuilt. Fixed wording and
+the `PHOTOS` switch live in `lib/design.ts`. The new design is light only and
+has no search. Don't merge until the whole site is moved over.
+
 ## Deliberately ruled out
 
 - **All-React build**: defeats the purpose of Astro. Islands only.

@@ -1,0 +1,233 @@
+/* The redesign's tokens and shared pieces. Imported by layouts/Sheet.astro
+   only, so pages still on Base.astro keep global.css untouched.
+
+   The layout is a drawing sheet: coloured areas say what kind of work you are
+   looking at, lines only divide the inside of a sheet (in its own text
+   colour), and a change of colour is its own edge. Light only for now: dark
+   mode isn't designed yet. */
+
+:root {
+	--terra: #a8402f;
+	--terra-deep: #923626;
+	--ochre: #e3b066;
+	--blue: #0e455f;
+	--blue-deep: #0a3649;
+	--ink: #12181c;
+
+	--sans: 'IBM Plex Sans', system-ui, sans-serif;
+	--mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+	/* page margin, sticky header height, big title size */
+	--m: 20px;
+	--bar: 52px;
+	--big: clamp(32px, 9.2vw, 46px);
+	--full: 100vh;
+	--rule: 1.5px solid currentColor;
+	--rule-ink: 1.5px solid var(--ink);
+	--arrow: polygon(0 42%, 80% 42%, 58% 8%, 70% 0, 100% 50%, 70% 100%, 58% 92%, 80% 58%, 0 58%);
+
+	/* Lightbox.astro still reads these from global.css's scale. */
+	--space-1: 0.5rem;
+	--space-2: 1rem;
+	--space-3: 1.5rem;
+	--space-4: 3rem;
+	--space-5: 5rem;
+	--step--1: 0.9375rem;
+
+	color-scheme: light;
+}
+
+@supports (height: 1svh) {
+	:root {
+		--full: 100svh;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-padding-top: var(--bar);
+}
+
+body {
+	margin: 0;
+	background: #fff;
+	color: var(--ink);
+	font: 400 18px/1.45 var(--sans);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure,
+ul {
+	margin: 0;
+	padding: 0;
+}
+
+ul[class] {
+	list-style: none;
+}
+
+a {
+	color: inherit;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.18em;
+}
+
+img {
+	display: block;
+	max-width: 100%;
+}
+
+:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: -5px;
+}
+
+.terra {
+	background: var(--terra);
+	color: #fff;
+}
+.ochre {
+	background: var(--ochre);
+	color: var(--ink);
+}
+.blue {
+	background: var(--blue);
+	color: #fff;
+}
+.white {
+	background: #fff;
+	color: var(--ink);
+}
+
+.sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.skip {
+	position: absolute;
+	top: -100%;
+	left: 8px;
+	z-index: 10;
+	padding: 10px 14px;
+	background: var(--ink);
+	color: #fff;
+}
+.skip:focus {
+	top: 8px;
+}
+
+/* Titles */
+.title {
+	font-size: var(--big);
+	font-weight: 600;
+	line-height: 1.06;
+	letter-spacing: -0.018em;
+	text-wrap: balance;
+}
+.title a {
+	text-decoration: none;
+}
+
+/* Links and actions always get a line of their own, with an arrow. */
+.go {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+	min-height: 64px;
+	padding: 10px var(--m);
+	border-top: var(--rule);
+	font-size: 19px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	text-decoration: none;
+}
+.go::after {
+	content: '';
+	flex: none;
+	width: 22px;
+	height: 12px;
+	background: currentColor;
+	clip-path: var(--arrow);
+	transition: translate 0.2s ease;
+}
+.go:hover::after,
+.go:focus-visible::after,
+.go:active::after {
+	translate: 5px 0;
+}
+/* No arrow stays shifted after a tap. */
+@media (hover: none) {
+	.go:hover:not(:active)::after {
+		translate: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.go::after {
+		transition: none;
+		translate: none !important;
+	}
+}
+
+/* Facts: a title block of small compartments */
+.facts {
+	font: 400 15px/1.36 var(--mono);
+}
+.facts dt {
+	margin-bottom: 3px;
+	font-family: var(--sans);
+	font-size: 1.08em;
+	font-weight: 700;
+}
+.nowrap {
+	display: inline-block;
+}
+
+@media (max-width: 340px) {
+	:root {
+		--big: 27px;
+		--m: 16px;
+	}
+}
+
+@media (max-width: 1199px) and (max-height: 700px) {
+	:root {
+		--big: 32px;
+		--bar: 48px;
+	}
+}
+
+@media (min-width: 1200px) {
+	:root {
+		--m: 38px;
+		--big: 34px;
+		--bar: 0px;
+	}
+	.go {
+		font-size: 17px;
+	}
+}
+
+@media (min-width: 1200px) and (max-width: 1359px) {
+	:root {
+		--m: 20px;
+	}
+}

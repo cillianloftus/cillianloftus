@@ -1,0 +1,148 @@
+---
+/** One drawing given the full width, on white, with its title block. */
+import { urlFor } from '../../lib/sanity';
+import type { Drawing, Project } from '../../lib/types';
+
+interface Props {
+	drawing: Drawing;
+	project: Project;
+	title: string;
+	scale: string;
+	/** Trims the sheet's blank margin, as fractions of its height. */
+	trim: { top: number; bottom: number };
+	total: number;
+}
+
+const { drawing, project, title, scale, trim, total } = Astro.props;
+
+// Sanity crops to a pixel rectangle of the original, whose size is in the
+// asset id ("image-<hash>-5000x3532-png").
+const ref = (drawing.image as unknown as { asset: { _ref: string } }).asset._ref;
+const [, sourceWidth, sourceHeight] = ref.match(/-(\d+)x(\d+)-/)!.map(Number);
+const top = Math.round(sourceHeight * trim.top);
+const height = Math.round(sourceHeight * (1 - trim.bottom)) - top;
+const ratio = sourceWidth / height;
+const url = (width: number) => urlFor(drawing.image).rect(0, top, sourceWidth, height).width(width).auto('format').url();
+const widths = [480, 800, 1200, 1600, 2000];
+const facts = [
+	['Scale', scale],
+	['Year', project.date?.slice(0, 4)],
+	['Place', project.location],
+];
+---
+
+<section class="lead white" data-area="drawings">
+	<button
+		type="button"
+		class="paper"
+		data-lightbox
+		data-full-src={url(3600)}
+		data-caption={drawing.caption}
+		data-alt={drawing.alt || drawing.caption}
+		data-aspect-ratio={ratio}
+		aria-label={`Open full view: ${drawing.caption}`}
+	>
+		<img
+			src={url(1200)}
+			srcset={widths.map((w) => `${url(w)} ${w}w`).join(', ')}
+			sizes="(min-width: 1440px) 1020px, (min-width: 1200px) 70vw, 100vw"
+			width="1200"
+			height={Math.round(1200 / ratio)}
+			alt={drawing.alt || drawing.caption}
+			loading="lazy"
+			decoding="async"
+		/>
+	</button>
+	<div class="block">
+		<h2 class="title">{title}</h2>
+		<dl class="facts">
+			{
+				facts.map(([term, value]) => (
+					<div>
+						<dt>{term}</dt>
+						<dd>{value}</dd>
+					</div>
+				))
+			}
+			<div>
+				<dt>Project</dt>
+				<dd><a href={`/portfolio/${project.slug}`}>{project.title}</a></dd>
+			</div>
+		</dl>
+	</div>
+	<a class="go" href="/drawings">All {total} drawings</a>
+</section>
+
+<style>
+	.paper {
+		display: block;
+		width: 100%;
+		padding: 28px 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	img {
+		width: 100%;
+		height: auto;
+	}
+
+	.block {
+		border-top: var(--rule-ink);
+	}
+
+	h2 {
+		padding: 18px var(--m) 24px;
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border-top: var(--rule-ink);
+	}
+
+	.facts div {
+		padding: 12px var(--m) 15px;
+	}
+
+	.facts div:nth-child(even) {
+		border-left: var(--rule);
+	}
+
+	.facts div:nth-child(n + 3) {
+		border-top: var(--rule);
+	}
+
+	.go {
+		border-bottom: 2px dotted var(--ink);
+	}
+
+	@media (min-width: 1200px) {
+		.paper {
+			padding: 68px var(--m) 56px;
+		}
+
+		.block {
+			display: grid;
+			grid-template-columns: 7fr 5fr;
+		}
+
+		h2 {
+			padding-block: 32px 40px;
+		}
+
+		.facts {
+			border-top: 0;
+			border-left: var(--rule-ink);
+		}
+
+		.facts div {
+			padding-bottom: 18px;
+		}
+
+		.go {
+			border-bottom: 0;
+		}
+	}
+</style>

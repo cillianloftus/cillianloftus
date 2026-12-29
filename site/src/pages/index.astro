@@ -1,224 +1,83 @@
 ---
-import Base from '../layouts/Base.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import WritingCard from '../components/WritingCard.astro';
-import { getFeaturedProjects, getFeaturedWritingEntries, sanityConfigured } from '../lib/sanity';
+import Sheet from '../layouts/Sheet.astro';
+import EssaySheet from '../components/design/EssaySheet.astro';
+import ProjectSheet from '../components/design/ProjectSheet.astro';
+import StudioSection from '../components/design/StudioSection.astro';
+import LeadDrawing from '../components/design/LeadDrawing.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { getDrawings, getProjects, getWritingEntries, sanityConfigured } from '../lib/sanity';
 
-const featuredProjects = sanityConfigured ? await getFeaturedProjects() : [];
-const featuredWriting = sanityConfigured ? await getFeaturedWritingEntries() : [];
-const hasFeatured = featuredProjects.length > 0 || featuredWriting.length > 0;
+const [projects, writing, standalone] = sanityConfigured
+	? await Promise.all([getProjects(), getWritingEntries(), getDrawings()])
+	: [[], [], []];
 
-const hubLinks = [
-	{
-		href: '/portfolio',
-		title: 'Portfolio',
-		description: 'Studio work on the adaptive reuse of existing buildings across Limerick City.',
-	},
-	{
-		href: '/drawings',
-		title: 'Drawings',
-		description: 'Every plan, section, and sketch from the studio work, filterable.',
-	},
-	{
-		href: '/writing',
-		title: 'Writing',
-		description: 'Essays and poetry, including an award-winning dissertation on AI infrastructure in Ireland.',
-	},
-	// Photography left off the homepage hub for now: no real content there
-	// yet, so listing it reads as an empty promise. Add it back once there
-	// are actual photos (the /photography page itself is untouched, still
-	// reachable directly and from the header nav if it's linked there).
-	{
-		href: '/cv',
-		title: 'CV',
-		description: 'Studio history, work experience, and research.',
-	},
-];
+const essay = writing.find((entry) => entry.category === 'article' && entry.featured);
+const dissertation = writing.find((entry) => entry.slug === essay?.relatedWriting?.slug);
+const laneway = projects.find((p) => p.slug === 'laneway-healthcare-centre');
+const church = projects.find((p) => p.slug === 'christ-church');
+const totalDrawings = projects.reduce((n, p) => n + (p.drawings?.length ?? 0), 0) + standalone.length;
+
+const counts = { projects: projects.length, studio: 1, writing: writing.length, drawings: totalDrawings };
+const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 ---
 
-<Base
+<Sheet
 	title="Cillian Loftus"
 	description="Portfolio, CV, drawings and writing of Cillian Loftus, an architecture student at the University of Limerick."
+	area="writing"
+	counts={counts}
+	home
 >
-	<section class:list={['hero', { 'has-featured': hasFeatured }]} data-pagefind-body>
-		<p class="eyebrow">Architecture Student · Web Developer</p>
-		<h1 data-pagefind-meta="title">A body of work, in progress.</h1>
-		<p class="subtitle">
-			Drawn to adaptive reuse, the architecture of infrastructure and the
-			occasional line of code.
-		</p>
-	</section>
-
 	{
-		hasFeatured && (
-			<section class="featured" data-pagefind-body>
-				<p class="eyebrow">Featured work</p>
-				<ul class="featured-grid">
-					{featuredProjects.map((project, index) => (
-						<li>
-							<ProjectCard project={project} priority={index === 0} />
-						</li>
-					))}
-					{featuredWriting.map((entry) => (
-						<li>
-							<WritingCard entry={entry} />
-						</li>
-					))}
-				</ul>
-			</section>
+		essay && (
+			<>
+				<EssaySheet essay={essay} dissertation={dissertation} />
+				<p class="all blue" data-area="writing">
+					<a class="go" href="/writing">All writing</a>
+				</p>
+			</>
 		)
 	}
-
-	<section class="hub" data-pagefind-body>
-		<ul class="hub-list">
-			{
-				hubLinks.map((link, index) => (
-					<li>
-						<a class="hub-row" href={link.href}>
-							<span class="hub-copy">
-								<span class="hub-title-row">
-									<span class="hub-index">{String(index + 1).padStart(2, '0')}</span>
-									<span class="hub-title">{link.title}</span>
-								</span>
-								<span class="hub-description">{link.description}</span>
-							</span>
-							<span class="hub-arrow" aria-hidden="true">→</span>
-						</a>
-					</li>
-				))
-			}
-		</ul>
-	</section>
-</Base>
+	{
+		laneway && (
+			<>
+				<ProjectSheet
+					project={laneway}
+					summary="A mobility recovery centre built out of a failing laneway block, with a cloister that opens onto the lane."
+					lineDrawing={{
+						src: '/home/laneway-lines.webp',
+						width: 1100,
+						height: 655,
+						alt: 'Axonometric of the laneway block, the derelict buildings picked out in white.',
+					}}
+				/>
+				<p class="all terra" data-area="projects">
+					<a class="go" href="/portfolio">All {words[projects.length] ?? projects.length} projects</a>
+				</p>
+			</>
+		)
+	}
+	<StudioSection />
+	{
+		church?.drawings?.[0] && (
+			<LeadDrawing
+				drawing={church.drawings[0]}
+				project={church}
+				title="Sectional perspective"
+				scale="1:50"
+				trim={{ top: 0.062, bottom: 0.076 }}
+				total={totalDrawings}
+			/>
+		)
+	}
+	<Lightbox />
+</Sheet>
 
 <style>
-	.hero {
-		padding-block: var(--space-5) 0;
-	}
-
-	/* Only when the featured section actually renders does the hero need its
-	   own bottom padding, matching .featured's top padding on the other
-	   side of the border so the rule sits equidistant between the subtitle
-	   and "Featured work". Without a featured project, .hub's own top
-	   padding is the only gap, same as before this section existed. */
-	.hero.has-featured {
-		padding-bottom: var(--space-4);
-	}
-
-	.eyebrow {
-		font-size: var(--step--1);
-		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-2);
-	}
-
-	.hero h1 {
-		font-size: var(--step-4);
-		font-weight: 500;
-		letter-spacing: -0.02em;
-		line-height: 1.05;
-	}
-
-	.subtitle {
-		margin-top: var(--space-3);
-		font-size: var(--step-1);
-		color: var(--color-text-muted);
-	}
-
-	.featured {
-		padding-block: var(--space-4) 0;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.featured-grid {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: var(--space-4);
-	}
-
-	@media (min-width: 700px) {
-		.featured-grid {
-			grid-template-columns: repeat(2, 1fr);
+	/* On a computer each sheet's own link is enough. */
+	@media (min-width: 1200px) {
+		.all {
+			display: none;
 		}
-	}
-
-	.hub {
-		padding-block: var(--space-4) var(--space-5);
-	}
-
-	.hub-list {
-		list-style: none;
-	}
-
-	.hub-list li {
-		border-top: 1px solid var(--color-border);
-	}
-
-	.hub-list li:last-child {
-		border-bottom: 1px solid var(--color-border);
-	}
-
-	.hub-row {
-		display: grid;
-		grid-template-columns: 1fr 1.5rem;
-		align-items: center;
-		gap: var(--space-3);
-		padding-block: var(--space-3);
-		text-decoration: none;
-		color: inherit;
-	}
-
-	.hub-copy {
-		display: flex;
-		flex-direction: column;
-		gap: 0.3em;
-	}
-
-	.hub-title-row {
-		display: flex;
-		align-items: baseline;
-		gap: 0.9em;
-	}
-
-	.hub-index {
-		font-size: var(--step-2);
-		font-weight: 300;
-		color: color-mix(in srgb, var(--color-text-muted), var(--color-bg) 35%);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.hub-title {
-		font-size: var(--step-2);
-		font-weight: 600;
-		letter-spacing: -0.01em;
-		transition: color 0.15s ease;
-	}
-
-	.hub-description {
-		font-size: var(--step--1);
-		color: var(--color-text-muted);
-		max-width: 60%;
-	}
-
-	.hub-arrow {
-		justify-self: end;
-		font-size: var(--step-1);
-		color: var(--color-text-muted);
-		transition:
-			color 0.15s ease,
-			transform 0.15s ease;
-	}
-
-	.hub-row:hover .hub-title,
-	.hub-row:focus-visible .hub-title {
-		color: var(--color-accent);
-	}
-
-	.hub-row:hover .hub-arrow,
-	.hub-row:focus-visible .hub-arrow {
-		color: var(--color-accent);
-		transform: translateX(0.3em);
 	}
 </style>

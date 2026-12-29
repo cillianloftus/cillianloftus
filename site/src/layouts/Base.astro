@@ -1,9 +1,8 @@
 ---
-import { ClientRouter } from 'astro:transitions';
-import Icon, { type IconName } from '../components/icons/Icon.astro';
+import Icon from '../components/icons/Icon.astro';
 import Search from '../components/Search.astro';
-import { getSiteSettings, sanityConfigured } from '../lib/sanity';
-import { jsonLd } from '../lib/seo';
+import Head from '../components/Head.astro';
+import { getSiteInfo } from '../lib/settings';
 import '@fontsource/ibm-plex-sans/300.css';
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/500.css';
@@ -22,12 +21,6 @@ interface Props {
 
 const { title, description, ogImage, noindex = false } = Astro.props;
 
-// Every page gets an og:image, most just fall back to this static default
-// (site name/tagline, matches the homepage's own copy) rather than sharing
-// with no preview image at all. Only project pages currently pass their own
-// (the project's first drawing).
-const resolvedOgImage = ogImage ?? new URL('/og-default.png', Astro.site ?? 'https://cillianloftus.com').toString();
-
 const pathname = Astro.url.pathname;
 const isHome = pathname === '/';
 
@@ -42,52 +35,12 @@ const navLinks = [
 	current: pathname === link.href || pathname.startsWith(`${link.href}/`),
 }));
 
-const fallbackSocialLinks: { name: string; href: string; icon: IconName }[] = [
-	{ name: 'LinkedIn', href: 'https://www.linkedin.com/in/cillianloftus', icon: 'linkedin' },
-	{ name: 'Email', href: 'mailto:cillianloftus@gmail.com', icon: 'email' },
-	{ name: 'GitHub', href: 'https://github.com/cillianloftus', icon: 'github' },
-	{ name: 'Instagram', href: 'https://www.instagram.com/cillianloftus', icon: 'instagram' },
-	{ name: 'Pinterest', href: 'https://www.pinterest.com/cillian0272', icon: 'pinterest' },
-	{
-		name: 'Spotify',
-		href: 'https://open.spotify.com/user/uis31wmrlnhho1wkvoaqsvl2l?si=d8daa32d1e754a29',
-		icon: 'spotify',
-	},
-];
-const fallbackLocation = 'Castlebar, Co. Mayo';
-
-const siteSettings = sanityConfigured ? await getSiteSettings() : null;
-
-const socialLinks: { name: string; href: string; icon: IconName }[] = siteSettings?.socialLinks?.length
-	? siteSettings.socialLinks.map((link) => ({ name: link.name, href: link.url, icon: link.icon as IconName }))
-	: fallbackSocialLinks;
-
-const location = siteSettings?.location || fallbackLocation;
-
-const siteOrigin = Astro.site ?? new URL('https://cillianloftus.com/');
-const canonicalURL = new URL(Astro.url.pathname, siteOrigin).toString();
-
-// Sitewide identity markup: every page benefits from search engines
-// having a clear, structured answer to "whose site is this," not just
-// project pages. Built from the same siteSettings data already powering
-// the footer, so there's nothing to keep in sync by hand.
-const emailLink = socialLinks.find((link) => link.icon === 'email');
-const personSchema = {
-	'@context': 'https://schema.org',
-	'@type': 'Person',
-	name: 'Cillian Loftus',
-	url: siteOrigin.toString(),
-	jobTitle: 'Architecture Student',
-	email: emailLink?.href,
-	homeLocation: { '@type': 'Place', name: location },
-	sameAs: socialLinks.filter((link) => link.icon !== 'email').map((link) => link.href),
-};
+const { socialLinks, location } = await getSiteInfo();
 ---
 
 <html lang="en">
 	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<Head title={title} description={description} ogImage={ogImage} noindex={noindex} />
 		<script is:inline>
 			(function () {
 				var stored = localStorage.getItem('theme');
@@ -96,28 +49,6 @@ const personSchema = {
 				}
 			})();
 		</script>
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<link rel="alternate" type="application/rss+xml" title="Cillian Loftus" href="/rss.xml" />
-		<link rel="canonical" href={canonicalURL} />
-		<!-- Every drawing on every page loads from here, starting the
-		     connection before the browser has even parsed the image tags
-		     that need it shaves off DNS/TLS setup time from the first request. -->
-		<link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
-
-		<title>{title}</title>
-		{description && <meta name="description" content={description} />}
-		{noindex && <meta name="robots" content="noindex, nofollow" />}
-
-		<meta property="og:title" content={title} />
-		{description && <meta property="og:description" content={description} />}
-		<meta property="og:image" content={resolvedOgImage} />
-		<meta property="og:url" content={canonicalURL} />
-		<meta name="twitter:card" content="summary_large_image" />
-
-		<script type="application/ld+json" set:html={jsonLd(personSchema)} is:inline />
-
-		<ClientRouter />
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
