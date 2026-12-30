@@ -42,7 +42,7 @@ site/                        → cillianloftus.com
   public/
   worker/                    index.ts: the one Worker script on the site,
                              gates /private/* only (see Key Features)
-studio/                      → studio.cillianloftus.com
+studio/                      → edit.cillianloftus.com
   schemas/
   sanity.config.ts
 studio-loftus/               → studio.cillianloftus.com, Studio Loftus's own
@@ -316,6 +316,8 @@ serves a one-page A4 PDF made on every build from the same data as the page.
   GitHub's Actions tab.
 - **Studio**: always manual, `npm run build && npx wrangler deploy` from
   `studio/`. Not `sanity deploy`, which publishes to `*.sanity.studio`.
+  Its address is set in `studio/wrangler.jsonc` and must also be in the Sanity
+  project's CORS origins, with credentials.
 
 ## Gotchas
 
@@ -336,7 +338,7 @@ serves a one-page A4 PDF made on every build from the same data as the page.
 ## Current status
 
 - Site and Studio are both live, at `cillianloftus.com` and
-  `studio.cillianloftus.com`, reading real content from Sanity.
+  `edit.cillianloftus.com`, reading real content from Sanity.
 - Every route under "URL structure" is built.
 - `/photography` is built but left out of the menu, lists and sitemap until
   `PHOTOS` in `lib/design.ts` is switched on.
