@@ -1,0 +1,99 @@
+---
+/** The dissertation: its chapters, facts and the way in. */
+import Sheet from './Sheet.astro';
+import { chapters, readingMinutes, shortAward } from '../../lib/writing';
+import type { WritingEntry } from '../../lib/types';
+
+interface Props {
+	dissertation: WritingEntry;
+	essay?: WritingEntry;
+	own?: boolean;
+}
+
+const { dissertation, essay, own = false } = Astro.props;
+const href = `/writing/${dissertation.slug}`;
+const Heading = own ? 'h1' : 'h2';
+const contents = chapters(dissertation).filter((chapter) => chapter.number);
+const facts = [
+	['Kind', 'Dissertation'],
+	['Length', `${readingMinutes(dissertation)} minutes`],
+	['Year', dissertation.date.slice(0, 4)],
+	['Award', dissertation.awards?.map(shortAward).join(', ')],
+].filter((fact): fact is [string, string] => Boolean(fact[1]));
+---
+
+<Sheet colour="blue" area="writing" wide>
+	<div class="head">
+		<p class="kicker">Writing</p>
+		<Heading class="title">{own ? 'The dissertation' : <a href={href}>The dissertation</a>}</Heading>
+	</div>
+	<ol class="band toc">
+		{
+			contents.map((chapter) => (
+				<li>
+					<a href={own ? `#${chapter.id}` : `${href}#${chapter.id}`}>
+						<b>{chapter.number}</b>
+						{chapter.text}
+					</a>
+				</li>
+			))
+		}
+	</ol>
+	<dl class="facts below">
+		{
+			facts.map(([term, value]) => (
+				<div>
+					<dt>{term}</dt>
+					<dd>{value}</dd>
+				</div>
+			))
+		}
+	</dl>
+	<p class="text"><span>{dissertation.title.split(':')[0]} in full, with its research and drawings.</span></p>
+	<div class="actions">
+		{!own && <a class="go" href={href}>Read the dissertation</a>}
+		{essay && <a class="go" href={`/writing/${essay.slug}`}>Read the essay</a>}
+	</div>
+</Sheet>
+
+<style>
+	.toc {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.toc li {
+		display: flex;
+		flex: 1;
+	}
+
+	.toc li + li {
+		border-top: var(--rule);
+	}
+
+	.toc a {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		min-height: 44px;
+		padding: 6px var(--m);
+		font-size: 19px;
+		font-weight: 600;
+		line-height: 1.1;
+		text-decoration: none;
+	}
+
+	.toc b {
+		flex: none;
+		width: 40px;
+	}
+
+	@media (min-width: 1200px) {
+		.toc a {
+			font-size: 22px;
+		}
+	}
+</style>

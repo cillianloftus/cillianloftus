@@ -1,12 +1,137 @@
 ---
-import Base from '../layouts/Base.astro';
-// Not a real page, just Base.astro with nothing in the slot. Built like
-// any other static page, then fetched at request time by worker/index.ts
-// (via env.ASSETS.fetch) so the private-page login form can splice in the
-// *actual* rendered header/footer/CSS rather than a hand-maintained copy
-// of them. Keeping a second copy of the header/footer in sync by hand was
-// the previous approach and it drifted (stale color tokens, missing nav),
-// this way there's only ever one source for what they look like.
+// The password page. Not visited at this address: worker/index.ts fetches the
+// built HTML and answers /private/* with it, swapping in the __PLACEHOLDERS__.
+// Building it here means it always matches the rest of the site.
+import Sheet from '../layouts/Sheet.astro';
 ---
 
-<Base title="Cillian Loftus" noindex></Base>
+<Sheet title="Private · Cillian Loftus" name="Private" noindex>
+	<div class="doc-head">
+		<h1 class="title">Private</h1>
+		<p>This page is for people I’ve given a password to.</p>
+	</div>
+	<div class="gate" data-state="__STATE__">
+		<form method="POST" data-astro-reload>
+			<input type="hidden" name="redirect" value="__REDIRECT__" />
+			<label for="password">Password</label>
+			<div class="field">
+				<input
+					id="password"
+					type="password"
+					name="password"
+					autocomplete="current-password"
+					autocapitalize="off"
+					autocorrect="off"
+					spellcheck="false"
+					autofocus
+					required
+					aria-describedby="wrong"
+				/>
+				<button type="submit">Open</button>
+			</div>
+			<p class="wrong" id="wrong"><b aria-hidden="true">!</b> That password isn’t right. Check it and try again.</p>
+		</form>
+		<p class="ask">No password? <a href="mailto:hello@cillianloftus.com">Email me</a> and ask.</p>
+	</div>
+</Sheet>
+
+<style>
+	.gate {
+		padding: 34px var(--m) 40px calc(var(--m) - 6px);
+		border-left: 6px solid var(--terra);
+		border-bottom: var(--rule-ink);
+	}
+
+	label {
+		display: block;
+		margin-bottom: 10px;
+		font-size: 17px;
+		font-weight: 700;
+	}
+
+	.field {
+		display: flex;
+		max-width: 520px;
+		border: 2px solid var(--ink);
+	}
+
+	input[type='password'] {
+		flex: 1;
+		min-width: 0;
+		height: 54px;
+		padding: 0 14px;
+		border: 0;
+		border-radius: 0;
+		background: #fff;
+		color: var(--ink);
+		font: 400 19px var(--mono);
+	}
+
+	input[type='password']:focus-visible {
+		outline: 3px solid var(--blue);
+		outline-offset: 2px;
+	}
+
+	button {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 0 18px;
+		border: 0;
+		background: var(--ink);
+		color: #fff;
+		font: 700 17px var(--sans);
+		cursor: pointer;
+	}
+
+	button::after {
+		content: '';
+		width: 22px;
+		height: 12px;
+		background: currentColor;
+		clip-path: var(--arrow);
+	}
+
+	.wrong {
+		display: none;
+		max-width: 520px;
+		margin-top: 14px;
+		color: var(--terra);
+		font-size: 17px;
+		font-weight: 600;
+	}
+
+	.wrong b {
+		display: inline-grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		margin-right: 6px;
+		background: var(--terra);
+		color: #fff;
+		font-size: 15px;
+	}
+
+	[data-state='wrong'] .wrong {
+		display: block;
+	}
+
+	[data-state='wrong'] .field {
+		border-color: var(--terra);
+	}
+
+	[data-state='wrong'] input[type='password']:focus-visible {
+		outline-color: var(--terra);
+	}
+
+	.ask {
+		margin-top: 26px;
+		font-size: 17px;
+	}
+</style>
+
+<script>
+	// A phone won't raise its keyboard for autofocus; the first tap anywhere
+	// counts as a real gesture and does.
+	document.addEventListener('pointerdown', () => document.querySelector<HTMLInputElement>('#password')?.focus(), { once: true });
+</script>

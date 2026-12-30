@@ -1,0 +1,144 @@
+---
+/** A run of drawings, each whole. One to a row on a phone; on a computer,
+ * rows of equal height that fill the width (flex-grow by aspect ratio, so
+ * hiding some of them needs no script). */
+import { imageAttrs, viewerAttrs } from '../../lib/images';
+import type { ListedDrawing } from '../../lib/content';
+import type { Drawing } from '../../lib/types';
+
+interface Props {
+	drawings: (Drawing | ListedDrawing)[];
+	/** Credit each drawing to where it came from. */
+	credit?: boolean;
+	/** Load the first one straight away. */
+	priority?: boolean;
+}
+
+const { drawings, credit = false, priority = false } = Astro.props;
+---
+
+<ul class="rows">
+	{
+		drawings.map((drawing, i) => {
+			const listed = drawing as ListedDrawing;
+			const ratio = drawing.image.aspectRatio;
+			return (
+				<li
+					class:list={['drawing-item', { long: ratio > 3 }]}
+					style={`--a:${ratio.toFixed(3)}`}
+					data-projection={(drawing.projection ?? []).join(' ')}
+					data-medium={(drawing.medium ?? []).join(' ')}
+					data-year={listed.year}
+				>
+					<figure>
+						<div class="scroll">
+							<button type="button" {...viewerAttrs(drawing)}>
+								<img
+									{...imageAttrs(drawing.image)}
+									sizes="(min-width: 1200px) 50vw, 100vw"
+									alt={drawing.alt || drawing.caption}
+									loading={priority && i === 0 ? 'eager' : 'lazy'}
+									decoding="async"
+								/>
+							</button>
+						</div>
+						<figcaption>
+							{drawing.caption}
+							{credit && (listed.from || listed.year) && (
+								<span>
+									{listed.from && (
+										<>
+											<a href={listed.from.href}>{listed.from.title}</a>,{' '}
+										</>
+									)}
+									{listed.year}
+								</span>
+							)}
+						</figcaption>
+					</figure>
+				</li>
+			);
+		})
+	}
+</ul>
+
+<style>
+	.rows {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.5px;
+		padding-block: 0 1.5px;
+		background: var(--ink);
+	}
+
+	li {
+		flex: 1 1 100%;
+		background: #fff;
+		color: var(--ink);
+	}
+
+	figure {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	button {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	img {
+		width: 100%;
+		height: auto;
+		max-height: calc(var(--full) - var(--bar) - 92px);
+		margin: auto;
+		object-fit: contain;
+	}
+
+	figcaption {
+		padding: 12px var(--m) 22px;
+		font: 400 15px/1.45 var(--mono);
+		overflow-wrap: anywhere;
+	}
+
+	figcaption span {
+		display: block;
+	}
+
+	/* A very wide sheet scrolls sideways rather than shrinking to a sliver. */
+	@media (max-width: 1199px) {
+		.long .scroll {
+			overflow-x: auto;
+		}
+
+		.long button {
+			width: max-content;
+		}
+
+		.long img {
+			width: auto;
+			max-width: none;
+			height: 240px;
+		}
+	}
+
+	@media (min-width: 1200px) {
+		li {
+			flex: var(--a) 1 calc(var(--a) * 330px);
+		}
+
+		img {
+			max-height: 640px;
+		}
+
+		figcaption {
+			flex: 1;
+			padding-inline: 20px;
+		}
+	}
+</style>

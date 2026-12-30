@@ -1,0 +1,135 @@
+---
+/** A project on one screen: photo, facts, its line drawing in white on
+ * terracotta (or three photos), a sentence, and a way in. The same sheet heads
+ * the project's own page. */
+import Sheet from './Sheet.astro';
+import { showcase } from '../../lib/showcase';
+import { imageAttrs, viewerAttrs } from '../../lib/images';
+import { projectTypeLabels, type Project } from '../../lib/types';
+
+interface Props {
+	project: Project;
+	/** The sheet heads the project's own page: h1, pictures open in the
+	 * viewer and the link scrolls down. */
+	own?: boolean;
+	/** Set on private pages. */
+	kicker?: string;
+}
+
+const { project, own = false, kicker = 'Projects' } = Astro.props;
+const href = `/portfolio/${project.slug}`;
+const { title, summary, lead, trim, line, trio } = showcase(project);
+const Heading = own ? 'h1' : 'h2';
+const Picture = own ? 'button' : 'a';
+const count = project.drawings?.length ?? 0;
+const what = trio.length ? 'photos and drawings' : 'drawings';
+const type = projectTypeLabels(project.type);
+const facts = [
+	['Place', project.location],
+	['Year', project.date?.slice(0, 4)],
+	// Sentence case: "Adaptive reuse, healthcare".
+	['Type', type && type[0] + type.slice(1).toLowerCase()],
+	['Role', project.role],
+].filter((fact): fact is [string, string] => Boolean(fact[1]));
+---
+
+<Sheet colour="terra" area="projects" tall={!own || Boolean(lead)} wide={!lead}>
+	<div class="head">
+		<p class="kicker">{kicker}</p>
+		<Heading class="title">{own ? title : <a href={href}>{title}</a>}</Heading>
+	</div>
+	{
+		lead && (
+			<div class="row">
+				<Picture
+					class="pic"
+					{...(own ? { type: 'button', ...viewerAttrs(lead) } : { href, tabindex: -1, 'aria-hidden': 'true' })}
+				>
+					<img
+						{...imageAttrs(lead.image, 900, trim)}
+						sizes="(min-width: 1200px) 510px, 60vw"
+						alt={own ? lead.alt || lead.caption : ''}
+						loading={own ? 'eager' : 'lazy'}
+						decoding="async"
+						transition:name={`project-image-${project.slug}`}
+					/>
+				</Picture>
+				<div class="info">
+					<dl class="facts">
+						{facts.map(([term, value]) => (
+							<div>
+								<dt>{term}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
+					</dl>
+					<div class="actions">
+						<a class:list={['go', { down: own }]} href={own ? '#drawings' : href}>
+							All {count} {what}
+						</a>
+					</div>
+				</div>
+			</div>
+		)
+	}
+	{
+		line && (
+			<div class="band">
+				{own ? (
+					<button type="button" {...viewerAttrs(line.drawing)}>
+						<img src={line.src} width={line.width} height={line.height} alt={line.drawing.caption} decoding="async" />
+					</button>
+				) : (
+					<img
+						src={line.src}
+						width={line.width}
+						height={line.height}
+						alt={line.drawing.alt || line.drawing.caption}
+						loading="lazy"
+						decoding="async"
+					/>
+				)}
+			</div>
+		)
+	}
+	{
+		trio.length > 0 && (
+			<div class="trio">
+				{trio.map((drawing) => {
+					const img = (
+						<img {...imageAttrs(drawing.image, 480)} sizes="(min-width: 1200px) 170px, 34vw" alt={drawing.alt || drawing.caption} loading="lazy" decoding="async" />
+					);
+					return own ? (
+						<button type="button" {...viewerAttrs(drawing)}>
+							{img}
+						</button>
+					) : (
+						<div>{img}</div>
+					);
+				})}
+			</div>
+		)
+	}
+	{
+		!lead && (
+			<dl class="facts below">
+				{facts.map(([term, value]) => (
+					<div>
+						<dt>{term}</dt>
+						<dd>{value}</dd>
+					</div>
+				))}
+			</dl>
+		)
+	}
+	{summary && <p class="text"><span>{summary}</span></p>}
+	{
+		!lead && (
+			<div class="actions">
+				<a class:list={['go', { down: own }]} href={own ? '#drawings' : href}>
+					All {count} {what}
+				</a>
+			</div>
+		)
+	}
+</Sheet>

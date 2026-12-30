@@ -1,0 +1,367 @@
+/* The tokens and shared pieces of the site, imported by layouts/Sheet.astro.
+
+   The layout is a drawing sheet: coloured areas say what kind of work you are
+   looking at, lines only divide the inside of a sheet (in its own text
+   colour), and a change of colour is its own edge. Light only for now: dark
+   mode isn't designed yet. */
+
+:root {
+	--terra: #a8402f;
+	--terra-deep: #923626;
+	--ochre: #e3b066;
+	--blue: #0e455f;
+	--blue-deep: #0a3649;
+	--ink: #12181c;
+	--sky: #bccfd8;
+	--tint: #ebf2f5;
+
+	--sans: 'IBM Plex Sans', system-ui, sans-serif;
+	--mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+	/* page margin, sticky header height, big title size */
+	--m: 20px;
+	--bar: 52px;
+	--big: clamp(32px, 9.2vw, 46px);
+	--full: 100vh;
+	--rule: 1.5px solid currentColor;
+	--rule-ink: 1.5px solid var(--ink);
+	--arrow: polygon(0 42%, 80% 42%, 58% 8%, 70% 0, 100% 50%, 70% 100%, 58% 92%, 80% 58%, 0 58%);
+
+	/* Spacing and small type used by Lightbox.astro. */
+	--space-1: 0.5rem;
+	--space-2: 1rem;
+	--space-3: 1.5rem;
+	--space-4: 3rem;
+	--space-5: 5rem;
+	--step--1: 0.9375rem;
+
+	color-scheme: light;
+}
+
+@supports (height: 1svh) {
+	:root {
+		--full: 100svh;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-padding-top: var(--bar);
+}
+
+body {
+	margin: 0;
+	background: #fff;
+	color: var(--ink);
+	font: 400 18px/1.45 var(--sans);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure,
+ul {
+	margin: 0;
+	padding: 0;
+}
+
+ul[class] {
+	list-style: none;
+}
+
+a {
+	color: inherit;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.18em;
+}
+
+img {
+	display: block;
+	max-width: 100%;
+}
+
+:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: -5px;
+}
+
+.terra {
+	background: var(--terra);
+	color: #fff;
+}
+.ochre {
+	background: var(--ochre);
+	color: var(--ink);
+}
+.blue {
+	background: var(--blue);
+	color: #fff;
+}
+.sky {
+	background: var(--sky);
+	color: var(--ink);
+}
+.white {
+	background: #fff;
+	color: var(--ink);
+}
+
+.sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.skip {
+	position: absolute;
+	top: -100%;
+	left: 8px;
+	z-index: 10;
+	padding: 10px 14px;
+	background: var(--ink);
+	color: #fff;
+}
+.skip:focus {
+	top: 8px;
+}
+
+/* Titles */
+.title {
+	font-size: var(--big);
+	font-weight: 600;
+	line-height: 1.06;
+	letter-spacing: -0.018em;
+	text-wrap: balance;
+}
+.title a {
+	text-decoration: none;
+}
+
+/* Links and actions always get a line of their own, with an arrow. */
+.go {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+	min-height: 64px;
+	padding: 10px var(--m);
+	border-top: var(--rule);
+	font-size: 19px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	text-decoration: none;
+}
+.go::after {
+	content: '';
+	flex: none;
+	width: 22px;
+	height: 12px;
+	background: currentColor;
+	clip-path: var(--arrow);
+	transition: translate 0.2s ease;
+}
+.go:hover::after,
+.go:focus-visible::after,
+.go:active::after {
+	translate: 5px 0;
+}
+/* No arrow stays shifted after a tap. */
+@media (hover: none) {
+	.go:hover:not(:active)::after {
+		translate: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.go::after {
+		transition: none;
+		translate: none !important;
+	}
+}
+
+/* Facts: a title block of small compartments */
+.facts {
+	font: 400 15px/1.36 var(--mono);
+}
+.facts dt {
+	margin-bottom: 3px;
+	font-family: var(--sans);
+	font-size: 1.08em;
+	font-weight: 700;
+}
+.nowrap {
+	display: inline-block;
+}
+
+@media (max-width: 340px) {
+	:root {
+		--big: 27px;
+		--m: 16px;
+	}
+}
+
+@media (max-width: 1199px) and (max-height: 700px) {
+	:root {
+		--big: 32px;
+		--bar: 48px;
+	}
+}
+
+@media (min-width: 1200px) {
+	:root {
+		--m: 38px;
+		--big: 34px;
+		--bar: 0px;
+	}
+	.go {
+		font-size: 17px;
+	}
+}
+
+@media (min-width: 1200px) and (max-width: 1359px) {
+	:root {
+		--m: 20px;
+	}
+}
+
+/* White pages: CV and How it was made. A colour band runs down the left of
+   each section. */
+.doc-head {
+	padding: 34px var(--m) 30px;
+}
+.doc-head p {
+	max-width: 30em;
+	margin-top: 12px;
+	font-size: 19px;
+}
+.contact {
+	list-style: none;
+	margin-top: 18px;
+	font-size: 16px;
+}
+.contact li {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 32px;
+}
+.doc > .go {
+	border-top: var(--rule-ink);
+}
+.doc .band {
+	padding: 30px calc(var(--m) + 14px) 34px calc(var(--m) - 6px);
+	border-left: 6px solid var(--c);
+	border-bottom: var(--rule-ink);
+}
+.doc .band h2 {
+	margin-bottom: 18px;
+	font-size: 26px;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.doc .band h2.second {
+	margin-top: 34px;
+}
+.doc h3 {
+	font-size: 19px;
+	font-weight: 600;
+	line-height: 1.25;
+}
+.doc .meta {
+	margin-top: 4px;
+	font: 400 15px/1.45 var(--mono);
+}
+.doc .band p:not(.meta) {
+	max-width: 34em;
+	margin-top: 6px;
+	font-size: 17px;
+	line-height: 1.5;
+}
+.entries {
+	list-style: none;
+}
+.entries > li + li {
+	margin-top: 26px;
+	padding-top: 24px;
+	border-top: 2px dotted var(--ink);
+}
+.bullets {
+	margin-top: 12px;
+	padding-left: 1.1em;
+	font-size: 17px;
+	line-height: 1.5;
+	list-style: disc !important;
+}
+.bullets li + li {
+	margin-top: 8px;
+}
+.prize {
+	display: flex;
+	gap: 12px;
+	margin-top: 18px;
+}
+.prize svg {
+	flex: none;
+	margin-top: 2px;
+}
+.levels {
+	margin: 8px 0 22px;
+}
+.levels div {
+	display: grid;
+	grid-template-columns: 11.5em 1fr;
+	gap: 10px;
+	padding: 7px 0;
+	border-top: var(--rule-ink);
+	font-size: 17px;
+}
+.levels div:not(:has(dt)) {
+	grid-template-columns: 1fr;
+}
+.levels dt {
+	align-self: center;
+	font: 400 15px var(--mono);
+}
+@media (max-width: 420px) {
+	.levels div {
+		grid-template-columns: 9em 1fr;
+	}
+}
+@media (min-width: 1200px) {
+	.doc-head {
+		padding: 48px var(--m) 40px;
+	}
+	.doc-head .title {
+		font-size: 44px;
+	}
+	.doc .band {
+		padding-right: calc(var(--m) + 20px);
+	}
+	.columns {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+	.columns > div {
+		display: flex;
+		flex-direction: column;
+	}
+	.columns > div + div {
+		border-left: var(--rule-ink);
+	}
+	.columns > div > :last-child {
+		flex: 1;
+	}
+}

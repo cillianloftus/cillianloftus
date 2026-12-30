@@ -1,768 +1,100 @@
 ---
-import type { PortableTextBlock } from '@portabletext/types';
-import Base from '../../layouts/Base.astro';
-import DrawingImage from '../../components/DrawingImage.astro';
+import Sheet from '../../layouts/Sheet.astro';
+import EssaySheet from '../../components/design/EssaySheet.astro';
+import DissertationSheet from '../../components/design/DissertationSheet.astro';
+import Reading from '../../components/design/Reading.astro';
+import ChapterBar from '../../components/design/ChapterBar.astro';
+import ChapbookLanding from '../../components/design/ChapbookLanding.astro';
 import Lightbox from '../../components/Lightbox.astro';
-import ChapbookLanding from '../../components/ChapbookLanding.astro';
-import { getWritingEntries, getPoems, portableTextToHtml, sanityConfigured } from '../../lib/sanity';
-import type { CitedImageBlock, FigureReferenceBlock, Poem } from '../../lib/types';
-
-const categoryLabels = {
-	article: 'Article',
-	poetry: 'Poetry',
-	dissertation: 'Dissertation',
-	chapbook: 'Chapbook',
-};
-
-// Phrased by the related piece's own category rather than a generic "Read
-// more", so the link says what it actually leads to.
-const relatedWritingLabels = {
-	article: 'Read the companion essay',
-	poetry: 'Read the related poem',
-	dissertation: 'Read the full dissertation',
-	chapbook: 'Read the chapbook',
-};
+import { getPoems } from '../../lib/sanity';
+import { getContent } from '../../lib/content';
+import { categoryLabels, chapters } from '../../lib/writing';
+import type { Poem, WritingEntry } from '../../lib/types';
 
 export async function getStaticPaths() {
-	const entries = sanityConfigured ? await getWritingEntries() : [];
+	const { writing } = await getContent();
 	return Promise.all(
-		entries.map(async (entry) => ({
+		writing.map(async (entry) => ({
 			params: { slug: entry.slug },
-			props: { entry, poems: entry.category === 'chapbook' ? await getPoems(entry._id) : [] },
+			props: {
+				entry,
+				related: writing.find((other) => other.slug === entry.relatedWriting?.slug),
+				poems: entry.category === 'chapbook' ? await getPoems(entry._id) : [],
+			},
 		})),
 	);
 }
 
-const { entry, poems } = Astro.props as { entry: Awaited<ReturnType<typeof getWritingEntries>>[number]; poems: Poem[] };
+const { entry, related, poems } = Astro.props as { entry: WritingEntry; related?: WritingEntry; poems: Poem[] };
 
-// The first related drawing (if any) gets the same hero treatment a
-// project page gives its own first drawing: the piece's one striking,
-// above-the-fold image. Every other related drawing is placed inline in
-// the body itself (see below), at the exact point a figureReference block
-// puts it, rather than in a separate end-of-page grid.
-const heroDrawing = entry.relatedDrawings?.[0];
-
-// entry.body is a mix of plain portable-text blocks and figureReference
-// blocks (a Drawing inserted at an exact point in the text, see the
-// writing schema). A top-level H2 marks a chapter: long pieces (the
-// dissertation) are split into chapters on this one page rather than
-// across several, and each gets an anchor so the chapter list below can
-// jump straight to it. Everything else (paragraphs, H3s, blockquotes,
-// lists) is batched into runs and handed to portableTextToHtml together,
-// since portable text needs consecutive list-item blocks grouped to
-// render a real <ul> rather than several, one per item.
-type Chunk =
-	| { kind: 'html'; html: string }
-	| { kind: 'figure'; drawing: FigureReferenceBlock['drawing'] }
-	| { kind: 'citedFigure'; cited: CitedImageBlock }
-	| { kind: 'heading'; text: string; id: string };
-
-function slugify(text: string): string {
-	return text
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/(^-|-$)/g, '');
-}
-
-type BodyBlock = PortableTextBlock | FigureReferenceBlock | CitedImageBlock;
-
-function isFigureReference(block: BodyBlock): block is FigureReferenceBlock {
-	return block._type === 'figureReference';
-}
-
-function isCitedImage(block: BodyBlock): block is CitedImageBlock {
-	return block._type === 'citedImage';
-}
-
-function buildChunks(body: typeof entry.body): Chunk[] {
-	const chunks: Chunk[] = [];
-	let buffer: PortableTextBlock[] = [];
-
-	function flushBuffer() {
-		if (buffer.length > 0) {
-			chunks.push({ kind: 'html', html: portableTextToHtml(buffer) });
-			buffer = [];
-		}
-	}
-
-	for (const block of body ?? []) {
-		if (isFigureReference(block)) {
-			flushBuffer();
-			chunks.push({ kind: 'figure', drawing: block.drawing });
-		} else if (isCitedImage(block)) {
-			flushBuffer();
-			chunks.push({ kind: 'citedFigure', cited: block });
-		} else if (block.style === 'h2') {
-			flushBuffer();
-			const text = (block.children ?? [])
-				.map((c) => ('text' in c && typeof c.text === 'string' ? c.text : ''))
-				.join('');
-			chunks.push({ kind: 'heading', text, id: slugify(text) });
-		} else {
-			buffer.push(block);
-		}
-	}
-	flushBuffer();
-	return chunks;
-}
-
-const chunks = buildChunks(entry.body);
-const chapterLinks = chunks.filter((c): c is Chunk & { kind: 'heading' } => c.kind === 'heading');
-
-// The bibliography isn't a body chunk (see writing.bibliography's own
-// schema field), so it never shows up in chapterLinks on its own: appended
-// here instead, once, so a long piece's jump-list can still reach it.
-const navLinks: { text: string; id: string }[] =
-	entry.bibliography && entry.bibliography.length > 0
-		? [...chapterLinks, { text: 'Bibliography', id: 'bibliography-heading' }]
-		: chapterLinks;
-
-function sizesAttrFor(size: string | undefined) {
-	if (size === 'full' || size === 'large') return '100vw';
-	return '(min-width: 700px) 50vw, 100vw';
-}
+const isEssay = entry.category === 'article' && entry.featured;
+const isDissertation = entry.category === 'dissertation';
+const contents = chapters(entry);
+// The dissertation's cover is on the essay's sheet; here it opens the text.
+const lead = isEssay ? undefined : entry.relatedDrawings?.[0];
 ---
 
-<Base title={`${entry.title} · Cillian Loftus`} description={entry.summary}>
+<Sheet title={`${entry.title} · Cillian Loftus`} description={entry.summary} area="writing">
 	{
 		entry.category === 'chapbook' ? (
-			<ChapbookLanding
-				entry={entry}
-				poems={poems}
-				basePath={`/writing/${entry.slug}`}
-				eyebrowLabel="Writing"
-				eyebrowHref="/writing"
-				indexable
-			/>
+			<ChapbookLanding entry={entry} poems={poems} basePath={`/writing/${entry.slug}`} />
 		) : (
-			<article class="writing-entry" data-pagefind-body>
-		<header>
-			<p class="eyebrow">
-				<a href="/writing">Writing</a> &middot; {categoryLabels[entry.category]}
-			</p>
-			<h1 data-pagefind-meta="title">{entry.title}</h1>
-			<p class="entry-date">
-				<time datetime={entry.date}>
-					{new Date(entry.date).toLocaleDateString('en-IE', { year: 'numeric', month: 'long' })}
-				</time>
-			</p>
-			{
-				entry.awards && entry.awards.length > 0 && (
-					<ul class="entry-awards">
-						{entry.awards.map((award) => (
-							<li>{award}</li>
-						))}
-					</ul>
-				)
-			}
-			{
-				(entry.relatedWriting || entry.pdf) && (
-					<p class="entry-links">
-						{entry.relatedWriting && (
-							<a href={`/writing/${entry.relatedWriting.slug}`}>
-								{relatedWritingLabels[entry.relatedWriting.category]}
-							</a>
-						)}
-						{entry.pdf && (
-							// entry.pdf is a cross-origin cdn.sanity.io URL, served
-							// Content-Disposition: inline by default, and the download
-							// attribute is ignored cross-origin, so without ?dl this would
-							// just open the PDF instead of downloading it (same fix as
-							// cv.astro's cvHref).
-							<a href={`${entry.pdf}?dl`} download>
-								Download PDF
-							</a>
-						)}
-					</p>
-				)
-			}
-		</header>
-
-		{
-			heroDrawing && (
-				<div class="hero-thumb">
-					{/* Shorter cap than a project hero's (min(60vh, 44rem)): a
-					portrait-oriented cover image at that height pushed the chapter
-					list for a long piece like the dissertation well down the page.
-					This is a writing entry's own hero, not shared with
-					ProjectDetail.astro, so narrowing it here doesn't touch
-					anything else. */}
-					<DrawingImage drawing={heroDrawing} sizes="100vw" maxHeight="min(40vh, 28rem)" lightbox priority />
-					<p class="caption">{heroDrawing.caption}</p>
-				</div>
-			)
-		}
-
-		{
-			navLinks.length > 1 && (
-				<nav class="chapter-nav" aria-label="Chapters">
-					<ol>
-						{navLinks.map((chapter) => (
-							<li>
-								<a href={`#${chapter.id}`}>{chapter.text}</a>
-							</li>
-						))}
-					</ol>
-				</nav>
-			)
-		}
-
-		<div class="entry-body">
-			{
-				chunks.map((chunk) => {
-					if (chunk.kind === 'heading') {
-						return <h2 id={chunk.id}>{chunk.text}</h2>;
-					}
-					if (chunk.kind === 'figure') {
-						return (
-							<figure class="inline-figure">
-								<DrawingImage drawing={chunk.drawing} sizes={sizesAttrFor(chunk.drawing.size)} lightbox />
-								<figcaption class="caption">{chunk.drawing.caption}</figcaption>
-							</figure>
-						);
-					}
-					if (chunk.kind === 'citedFigure') {
-						return (
-							<figure class="inline-figure cited-figure">
-								<DrawingImage drawing={chunk.cited} sizes="(min-width: 700px) 75vw, 100vw" lightbox />
-								<figcaption>
-									<p class="caption">{chunk.cited.caption}</p>
-									<p class="cited-source">
-										Source:{' '}
-										<a href={chunk.cited.sourceUrl} target="_blank" rel="noopener noreferrer">
-											{chunk.cited.sourceCredit}
-										</a>
-									</p>
-								</figcaption>
-							</figure>
-						);
-					}
-					return <Fragment set:html={chunk.html} />;
-				})
-			}
-		</div>
-
-		{
-			entry.references && entry.references.length > 0 && (
-				<section class="references" aria-labelledby="references-heading">
-					<h2 id="references-heading">References</h2>
-					<ul class="reference-grid">
-						{entry.references.map((ref) => (
-							<li>
-								<DrawingImage drawing={ref} sizes="(min-width: 700px) 50vw, 100vw" lightbox />
-								<p class="reference-caption">{ref.caption}</p>
-								<p class="reference-source">
-									Source:{' '}
-									<a href={ref.sourceUrl} target="_blank" rel="noopener noreferrer">
-										{ref.sourceCredit}
-									</a>
-								</p>
-							</li>
-						))}
-					</ul>
-				</section>
-			)
-		}
-
-		{
-			entry.bibliography && entry.bibliography.length > 0 && (
-				<section class="bibliography" aria-labelledby="bibliography-heading">
-					<h2 id="bibliography-heading">Bibliography</h2>
-					<ol class="bibliography-list">
-						{entry.bibliography.map((citation) => (
-							<li>{citation}</li>
-						))}
-					</ol>
-				</section>
-			)
-		}
-
-	</article>
+			<article>
+				{isEssay ? (
+					<EssaySheet essay={entry} dissertation={related} own />
+				) : isDissertation ? (
+					<DissertationSheet dissertation={entry} essay={related} own />
+				) : (
+					<header class="plain blue" data-area="writing">
+						<h1 class="title">{entry.title}</h1>
+						{entry.summary && <p>{entry.summary}</p>}
+						<p class="when">
+							{categoryLabels[entry.category]},{' '}
+							{new Date(entry.date).toLocaleDateString('en-IE', { year: 'numeric', month: 'long' })}
+						</p>
+						{entry.awards?.map((award) => <p>{award}</p>)}
+					</header>
+				)}
+				{contents.length > 1 && <ChapterBar chapters={contents} />}
+				<Reading entry={entry} lead={lead} />
+				<p class="end blue" data-area="writing">
+					{entry.pdf && (
+						// ?dl: the file is on another origin, where `download` is ignored.
+						<a class="go" href={`${entry.pdf}?dl`} download>
+							Download PDF
+						</a>
+					)}
+					{entry.relatedWriting && (
+						<a class="go" href={`/writing/${entry.relatedWriting.slug}`}>
+							{entry.relatedWriting.category === 'dissertation'
+								? 'Read the full dissertation'
+								: entry.relatedWriting.category === 'article'
+									? 'Read the essay'
+									: entry.relatedWriting.category === 'chapbook'
+										? 'Read the chapbook'
+										: 'Read the related poem'}
+						</a>
+					)}
+				</p>
+			</article>
 		)
 	}
-
 	<Lightbox />
-</Base>
-
-<script>
-	// Fixed-duration (not distance-proportional) so jumping from chapter 1
-	// to chapter 4 on a long page like the dissertation still feels quick,
-	// unlike native scrollIntoView(behavior: 'smooth'), which takes longer
-	// the further it has to travel. HEADER_OFFSET mirrors .entry-body
-	// h2's own scroll-margin-top (see the component's <style>), needed
-	// here too since this animates scroll position by hand rather than
-	// asking the browser to honor scroll-margin-top itself.
-	const HEADER_OFFSET = 96;
-	const DURATION = 350;
-
-	function easeOutCubic(t: number): number {
-		return 1 - Math.pow(1 - t, 3);
-	}
-
-	function initChapterNav() {
-		const nav = document.querySelector<HTMLElement>('.chapter-nav');
-		if (!nav) return;
-
-		nav.addEventListener('click', (e) => {
-			const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
-			if (!link) return;
-			const id = link.getAttribute('href')?.slice(1);
-			const target = id ? document.getElementById(id) : null;
-			if (!id || !target) return;
-			e.preventDefault();
-
-			const startY = window.scrollY;
-			const targetY = target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
-			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-			if (reduceMotion) {
-				window.scrollTo(0, targetY);
-				history.pushState(null, '', `#${id}`);
-				return;
-			}
-
-			const startTime = performance.now();
-			function step(now: number) {
-				const progress = Math.min((now - startTime) / DURATION, 1);
-				window.scrollTo(0, startY + (targetY - startY) * easeOutCubic(progress));
-				if (progress < 1) {
-					requestAnimationFrame(step);
-				} else {
-					history.pushState(null, '', `#${id}`);
-				}
-			}
-			requestAnimationFrame(step);
-		});
-	}
-
-	// nav itself is part of the swapped DOM on every View Transition (not
-	// relocated elsewhere like the Lightbox), so a fresh element gets a
-	// fresh listener each time with nothing to clean up, same reasoning as
-	// Search.astro's init.
-	initChapterNav();
-	document.addEventListener('astro:page-load', initChapterNav);
-</script>
+</Sheet>
 
 <style>
-	.writing-entry {
-		padding-block: var(--space-5);
+	.plain {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-4);
+		gap: 12px;
+		padding: 26px var(--m) 30px;
 	}
 
-	.eyebrow {
-		font-size: var(--step--1);
-		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-2);
+	.when {
+		font: 400 15px/1.45 var(--mono);
 	}
 
-	.eyebrow a {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.eyebrow a:hover,
-	.eyebrow a:focus-visible {
-		color: var(--color-accent);
-	}
-
-	h1 {
-		font-size: var(--step-4);
-		font-weight: 500;
-		letter-spacing: -0.02em;
-		line-height: 1.05;
-		margin-bottom: var(--space-2);
-	}
-
-	.entry-date {
-		font-size: var(--step--1);
-		color: var(--color-text-muted);
-	}
-
-	/* Mirrors the body blockquote's own left-border treatment (below) so the
-	   two accent-colored callouts on this page read as the same visual
-	   language rather than two unrelated ad hoc treatments. */
-	.entry-awards {
-		display: flex;
-		flex-direction: column;
-		gap: 0.3em;
-		margin-top: var(--space-2);
-	}
-
-	.entry-awards li {
-		padding-left: var(--space-2);
-		border-left: 2px solid var(--color-accent);
-		/* A flat 16px rather than --step-0 (which floors at 16px but grows
-		   to ~18px): this is a short badge-like label, not reading-length
-		   copy, so it doesn't need fluid scaling, just a size that stays
-		   put. */
-		font-size: 1rem;
-		font-weight: 500;
-		color: var(--color-accent);
-	}
-
-	/* Compact by design: an orientation/utility row at the top of the page
-	   (which version am I reading, where's the PDF), not a primary action,
-	   so it stays out of the way rather than reading like a button. Same
-	   small arrow-link treatment as colophon.astro's .source-link and
-	   404.astro's .back-link. Either or both of the two possible links
-	   (companion piece, PDF) can be present, laid out side by side with
-	   room to wrap on narrow screens rather than forced onto one line. */
-	.entry-links {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-3);
-		margin-top: var(--space-2);
-	}
-
-	.entry-links a {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		font-size: var(--step--1);
-		font-weight: 500;
-		color: var(--color-text-muted);
-		text-decoration: none;
-		transition: color 0.15s ease;
-	}
-
-	.entry-links a::after {
-		content: '→';
-		margin-left: 0.4em;
-		transition: transform 0.2s ease;
-	}
-
-	.entry-links a:hover,
-	.entry-links a:focus-visible {
-		color: var(--color-accent);
-	}
-
-	.entry-links a:hover::after,
-	.entry-links a:focus-visible::after {
-		transform: translateX(0.25em);
-	}
-
-	/* Same treatment as a project page's own hero (ProjectDetail.astro):
-	   shrink-wrapped to the image's resolved width rather than stretched
-	   full-width, and pinned left instead of centered. */
-	.hero-thumb {
-		display: flex;
-		flex-direction: column;
-		width: fit-content;
-		max-width: 100%;
-	}
-
-	.caption {
-		font-size: var(--step--1);
-		color: var(--color-text-muted);
-		margin-top: var(--space-1);
-	}
-
-	/* A plain jump-list, not styled as a feature in its own right: it only
-	   exists to get around the piece quickly once it's long enough to have
-	   chapters (chapterLinks.length > 1 in the frontmatter, so a
-	   single-chapter or chapterless piece like the essay never renders an
-	   empty or pointless one-item list). <ol> is still the right tag (order
-	   matters), but the browser's own "1. 2. 3." markers are redundant,
-	   each chapter's own title already starts with "01 · ", "02 · " etc. */
-	.chapter-nav ol {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5em;
-		list-style: none;
-		padding-left: 0;
-		font-size: var(--step-0);
-	}
-
-	.chapter-nav a {
-		color: var(--color-text-muted);
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
-		transition: color 0.15s ease;
-	}
-
-	.chapter-nav a:hover,
-	.chapter-nav a:focus-visible {
-		color: var(--color-accent);
-	}
-
-	/* A figureReference block placed inline in the body at exactly the
-	   point the source material had it, rather than in a separate
-	   end-of-page grid: stays within the body's own measure (its parent's
-	   max-width, same as a paragraph) rather than breaking out to the
-	   full article width, so a run of text, a figure, and more text reads
-	   as one continuous column. */
-	.inline-figure {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-	}
-
-	/* Full width on mobile (a square or tall image is never excessively
-	   large there, the column itself is narrow), but on wider screens the
-	   same image at the body column's full width would be exactly as tall,
-	   which reads as oversized for a supporting figure. Capped height only
-	   past this breakpoint, overriding .drawing-image's default width: 100%
-	   with width: auto so it shrinks to match instead of distorting;
-	   align-items: flex-start on .inline-figure keeps it (and its caption)
-	   pinned to the text's left edge rather than centering once it's
-	   narrower than the column. */
-	@media (min-width: 700px) {
-		.inline-figure :global(.drawing-image) {
-			max-height: min(60vh, 32rem);
-			width: auto;
-			max-width: 100%;
-		}
-	}
-
-	/* A thin left border, muted rather than accent-colored (unlike
-	   .entry-awards/blockquote's accent border): enough to read as "this
-	   one's different" at a glance without competing with the accent color's
-	   own meaning elsewhere on the page. Keeps the "not the author's own
-	   work" distinction visible even placed inline among .inline-figures
-	   that are. */
-	.cited-figure {
-		padding-left: var(--space-3);
-		border-left: 2px solid var(--color-border);
-	}
-
-	.cited-source {
-		font-size: var(--step--1);
-		color: var(--color-text-muted);
-		margin-top: 0.2em;
-	}
-
-	.cited-source a {
-		color: inherit;
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
-		transition: color 0.15s ease;
-	}
-
-	.cited-source a:hover,
-	.cited-source a:focus-visible {
-		color: var(--color-accent);
-	}
-
-	.entry-body {
-		/* Full width on mobile: there's no room to spare at that size, and a
-		   percentage-based max-width just shrinks the already-narrow column
-		   further for no benefit. Narrowed back down on larger screens
-		   (below), where a wide title reads fine since it's a handful of
-		   words, but body prose at the same width would run far past a
-		   comfortable line length. */
-		max-width: 100%;
-		/* --step-0 maxes out at 1.13rem (~18px) and floors at 1rem (16px) on
-		   narrow viewports, which lands almost exactly on the 18px that read
-		   right once compared directly against the larger lede size this
-		   used to have (removed below). Kept as a fluid token rather than a
-		   bare 18px literal to stay consistent with the rest of the site's
-		   clamp()-based type scale. */
-		font-size: var(--step-0);
-		/* 1.5 (the sitewide body default, inherited otherwise) reads fine for
-		   short UI copy but felt cramped across paragraphs this long and
-		   dense: more generous line-height gives each line more room to
-		   breathe without changing how much text is actually on the page. */
-		line-height: 1.65;
-		display: flex;
-		flex-direction: column;
-		/* var(--space-3) (1.5rem) is the sitewide default for tightly related
-		   list-style content (nav rows, stack items), too tight once real
-		   paragraphs averaging ~700 characters each were in place; this is
-		   long-form reading that wants real pauses between paragraphs, not
-		   list rhythm. */
-		gap: 2.25rem;
-	}
-
-	@media (min-width: 700px) {
-		.entry-body {
-			max-width: 75%;
-		}
-	}
-
-	/* First-line indent, book-style, on every paragraph except the ones
-	   that open the piece or a section: the opening paragraph is already
-	   clearly a start (nothing precedes it), and a paragraph right after
-	   a heading is already clearly a fresh start too, so indenting either
-	   would mark a break that isn't there. Every other paragraph gets one,
-	   since that's the actual signal the indent is meant to carry. */
-	.entry-body :global(p) {
-		text-indent: 1.5em;
-	}
-
-	.entry-body :global(p:first-child),
-	.entry-body :global(h2 + p),
-	.entry-body :global(h3 + p) {
-		text-indent: 0;
-	}
-
-	/* Sanity's block editor allows H2/H3, blockquotes, bold/italic and lists
-	   by default (the Studio schema just declares `{ type: 'block' }` with
-	   no restrictions) even though nothing had styled them here before:
-	   they'd have rendered in raw browser UA defaults, clashing with the
-	   rest of the site, the moment an entry actually used one. These target
-	   :global() because the HTML comes in via set:html, and Astro's scoped
-	   data-astro-cid attribute only ever reaches elements present in this
-	   component's own template, never content injected at runtime (same
-	   reasoning as Search.astro's result styling). The outer flex gap above
-	   already gives every top-level block (p, h2, blockquote, ul...) equal
-	   spacing; a heading's own margin-top stacks on top of that rather than
-	   being collapsed by it, since flexbox never collapses child margins,
-	   which is what gives a heading more room above it than below, without
-	   having to restructure the layout to get asymmetric spacing. */
-	.entry-body :global(h2) {
-		margin-top: var(--space-2);
-		font-size: var(--step-2);
-		font-weight: 600;
-		letter-spacing: -0.01em;
-		line-height: 1.2;
-		/* Without this, jumping to a chapter (from .chapter-nav, or a
-		   shared #chapter-id link, or just the browser's back/forward)
-		   lands the heading flush against the top of the viewport, right
-		   under the sticky site-header (77px tall), hiding it. Matches
-		   HEADER_OFFSET in this page's own <script>, which animates the
-		   scroll position by hand for .chapter-nav clicks specifically
-		   rather than letting the browser honor this on its own. */
-		scroll-margin-top: 6rem;
-	}
-
-	.entry-body :global(h3) {
-		margin-top: var(--space-1);
-		/* Was var(--step-0), which matched the body's old size (now step-1)
-		   and gave H3 no visual weight at all now that the body itself runs
-		   a step smaller. */
-		font-size: var(--step-1);
-		font-weight: 600;
-		letter-spacing: -0.01em;
-		line-height: 1.3;
-	}
-
-	.entry-body :global(blockquote) {
-		padding-left: var(--space-3);
-		border-left: 2px solid var(--color-accent);
-		font-style: italic;
-		color: var(--color-text-muted);
-	}
-
-	.entry-body :global(strong) {
-		font-weight: 600;
-	}
-
-	.entry-body :global(ul),
-	.entry-body :global(ol) {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4em;
-		padding-left: 1.3em;
-	}
-
-	.entry-body :global(a) {
-		color: inherit;
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
-		transition: color 0.15s ease;
-	}
-
-	.entry-body :global(a:hover),
-	.entry-body :global(a:focus-visible) {
-		color: var(--color-accent);
-	}
-
-	/* The user's own stated priority for this page: deliberate line breaks
-	   and an enjoyable reading rhythm. text-wrap: pretty asks the browser to
-	   avoid leaving a single short orphaned word alone on a paragraph's last
-	   line, a no-op in browsers that don't support it yet, not a layout
-	   dependency. */
-	.entry-body :global(p) {
-		text-wrap: pretty;
-	}
-
-	/* A distinct section, not part of the entry-body prose flow at all:
-	   these support the piece but aren't the author's own work, so they get
-	   their own clearly-labeled, clearly-credited space rather than sitting
-	   inline as if they were illustrations. */
-	.references {
-		padding-top: var(--space-4);
-		border-top: 1px solid var(--color-border);
-	}
-
-	.references h2 {
-		font-size: var(--step--1);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-3);
-	}
-
-	.reference-grid {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: var(--space-4);
-	}
-
-	@media (min-width: 700px) {
-		.reference-grid {
-			grid-template-columns: repeat(2, 1fr);
-		}
-	}
-
-	.reference-caption {
-		font-size: var(--step--1);
-		margin-top: var(--space-2);
-	}
-
-	.reference-source {
-		font-size: var(--step--1);
-		color: var(--color-text-muted);
-		margin-top: 0.2em;
-	}
-
-	.reference-source a {
-		color: inherit;
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
-		transition: color 0.15s ease;
-	}
-
-	.reference-source a:hover,
-	.reference-source a:focus-visible {
-		color: var(--color-accent);
-	}
-
-	/* The full citation list: deliberately plain and small, reference
-	   material rather than reading prose, so it stays out of
-	   .entry-body's paragraph styling entirely (no first-line indent,
-	   none of the larger reading-size type) rather than inheriting it. */
-	.bibliography {
-		padding-top: var(--space-4);
-		border-top: 1px solid var(--color-border);
-	}
-
-	.bibliography h2 {
-		font-size: var(--step--1);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-3);
-	}
-
-	.bibliography-list {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		font-size: var(--step--1);
-		color: var(--color-text-muted);
-	}
-
-	.bibliography-list li {
-		padding-left: 1.5em;
-		text-indent: -1.5em;
+	.end .go:first-child {
+		border-top: 0;
 	}
 </style>

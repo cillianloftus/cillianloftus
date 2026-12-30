@@ -1,0 +1,165 @@
+---
+/** Studio Loftus: the name Cillian's own ideas come out under. Each piece of
+ * work is a row: what it is on one half, its facts on the other. */
+import { getMusicStats } from '../../lib/music';
+
+const stats = await getMusicStats();
+---
+
+<section class="studio ochre" id="studio-loftus" data-area="studio">
+	<div class="head">
+		<h2 class="title">Studio Loftus</h2>
+		<p>Fun ideas I want to get out into the world.</p>
+	</div>
+	<article class="work">
+		<div class="about">
+			<h3>music.</h3>
+			<p>
+				The Spotify app I wanted, so I built it. It makes sense of my listening data and builds playlists from parts I
+				can mix and swap.
+			</p>
+		</div>
+		<dl class="facts">
+			<div>
+				<dt>Kind</dt>
+				<dd>Web app</dd>
+			</div>
+			<div>
+				<dt>Access</dt>
+				<dd><span class="nowrap">Open to all,</span> <span class="nowrap">login for full use</span></dd>
+			</div>
+			<div>
+				<dt>Library</dt>
+				<dd><span class="nowrap">{stats.albums} albums,</span> <span class="nowrap">{stats.tracks} tracks</span></dd>
+			</div>
+			<div>
+				<dt>Rated so far</dt>
+				<dd><span class="nowrap">{stats.songs} songs,</span> <span class="nowrap">{stats.scored} albums</span></dd>
+			</div>
+			<div class="whole">
+				<dt>Inside</dt>
+				<dd>Insights, Diary, Artists, Albums, Genres, Lists, Playlists</dd>
+			</div>
+		</dl>
+		<p class="open"><a class="go" href="https://music.cillianloftus.com">Open music.</a></p>
+	</article>
+</section>
+
+<style>
+	.head {
+		padding: 30px var(--m) 26px;
+	}
+
+	.head p {
+		margin-top: 12px;
+	}
+
+	.about {
+		padding: 20px var(--m) 22px;
+		border-top: var(--rule);
+	}
+
+	h3 {
+		margin-bottom: 8px;
+		font-size: clamp(26px, 7vw, 34px);
+		font-weight: 600;
+		line-height: 1.05;
+		letter-spacing: -0.02em;
+	}
+
+	.about p {
+		max-width: 30em;
+		font-size: 17px;
+		line-height: 1.4;
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.facts div {
+		padding: 9px var(--m) 11px;
+		border-top: var(--rule);
+	}
+
+	.facts div:nth-child(even) {
+		border-left: var(--rule);
+	}
+
+	.facts .whole {
+		grid-column: 1 / -1;
+	}
+
+	.open .go {
+		border-top-color: var(--ink);
+	}
+
+	@media (min-width: 1200px) {
+		.head {
+			display: grid;
+			grid-template-columns: 50% 1fr;
+			align-items: baseline;
+			padding: 0;
+			border-bottom: var(--rule);
+		}
+
+		.head h2 {
+			padding: 34px var(--m) 30px;
+			font-size: 44px;
+			line-height: 1.05;
+			letter-spacing: -0.02em;
+		}
+
+		.head p {
+			margin: 0;
+			padding: 0 var(--m);
+			font-size: 20px;
+		}
+
+		.work {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			grid-template-rows: auto auto auto;
+		}
+
+		.about {
+			grid-row: 1 / 3;
+			grid-column: 1;
+			padding: 30px var(--m);
+			border-top: 0;
+			border-right: var(--rule);
+		}
+
+		h3 {
+			font-size: 34px;
+		}
+
+		.facts {
+			grid-row: 1 / 4;
+			grid-column: 2;
+			grid-template-rows: subgrid;
+		}
+
+		.facts div {
+			padding: 18px var(--m) 20px;
+		}
+
+		.facts div:nth-child(-n + 2) {
+			border-top: 0;
+		}
+
+		.open {
+			grid-row: 3;
+			grid-column: 1;
+			display: flex;
+			border-top: var(--rule);
+			border-right: var(--rule);
+		}
+
+		.open .go {
+			min-height: 68px;
+			border: 0;
+		}
+	}
+</style>

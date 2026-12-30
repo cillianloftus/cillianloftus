@@ -1,4 +1,5 @@
 // @ts-check
+import { PHOTOS } from './src/lib/design.ts';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
@@ -12,7 +13,10 @@ export default defineConfig({
 			// them, this just keeps them from being publicly listed as well.
 			// /chrome isn't real content either, worker/index.ts fetches it
 			// internally as a source for the real header/footer markup.
-			filter: (page) => !page.includes('/private/') && !page.includes('/chrome'),
+			filter: (page) =>
+				!page.includes('/private/') &&
+				!page.includes('/chrome') &&
+				(PHOTOS || !page.includes('/photography')),
 		}),
 	],
 });

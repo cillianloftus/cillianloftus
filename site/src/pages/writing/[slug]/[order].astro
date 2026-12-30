@@ -1,40 +1,33 @@
 ---
-import Base from '../../../layouts/Base.astro';
-import ChapbookPoem from '../../../components/ChapbookPoem.astro';
-import { getWritingEntries, getPoems, sanityConfigured } from '../../../lib/sanity';
+import Sheet from '../../../layouts/Sheet.astro';
+import ChapbookPoem from '../../../components/design/ChapbookPoem.astro';
+import { getPoems } from '../../../lib/sanity';
+import { getContent } from '../../../lib/content';
 import { padOrder, sequenceLabelFor } from '../../../lib/chapbook';
 
 export async function getStaticPaths() {
-	const entries = sanityConfigured ? await getWritingEntries() : [];
-	const chapbooks = entries.filter((entry) => entry.category === 'chapbook');
-
+	const { writing } = await getContent();
 	const paths = await Promise.all(
-		chapbooks.map(async (entry) => {
-			const poems = await getPoems(entry._id);
-			return poems.map((poem) => ({
-				params: { slug: entry.slug, order: padOrder(poem.order) },
-				props: { entry, poems, poem },
-			}));
-		}),
+		writing
+			.filter((entry) => entry.category === 'chapbook')
+			.map(async (entry) => {
+				const poems = await getPoems(entry._id);
+				return poems.map((poem) => ({
+					params: { slug: entry.slug, order: padOrder(poem.order) },
+					props: { entry, poems, poem },
+				}));
+			}),
 	);
-
 	return paths.flat();
 }
 
 const { entry, poems, poem } = Astro.props;
 ---
 
-<Base
+<Sheet
 	title={`${sequenceLabelFor(entry.sequenceLabel, poem.order)} · ${entry.title} · Cillian Loftus`}
 	description={entry.summary}
+	area="writing"
 >
-	<ChapbookPoem
-		entry={entry}
-		poems={poems}
-		poem={poem}
-		basePath={`/writing/${entry.slug}`}
-		eyebrowLabel="Writing"
-		eyebrowHref="/writing"
-		indexable
-	/>
-</Base>
+	<ChapbookPoem entry={entry} poems={poems} poem={poem} basePath={`/writing/${entry.slug}`} />
+</Sheet>
