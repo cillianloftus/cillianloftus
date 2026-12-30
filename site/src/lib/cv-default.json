@@ -76,7 +76,7 @@
 	],
 	"skillGroups": [
 		{
-			"heading": "Design software",
+			"heading": "Design Software",
 			"levels": [
 				{
 					"label": "Advanced",
@@ -95,7 +95,7 @@
 					]
 				},
 				{
-					"label": "Working knowledge",
+					"label": "Working Knowledge",
 					"items": [
 						"Grasshopper",
 						"Illustrator"
