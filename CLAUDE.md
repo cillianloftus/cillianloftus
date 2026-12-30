@@ -211,10 +211,10 @@ the currently visible triggers in DOM order, so it respects the filter.
 `Head.astro` so it runs before Astro's router. Change a filter's URL with
 `history.replaceState(history.state, ...)`, never a null state.
 
-**View Transitions**: enabled. Project thumbnails morph into the project
-page hero through a shared `transition:name` (`project-image-${slug}`), from
-both the home page and the portfolio index (the sheets in `components/design/`). This is the
-main visual flourish on the site, don't break it.
+**View Transitions**: enabled. A project's picture morphs between its sheet on
+the home page or portfolio index and its own page, through a shared
+`transition:name` (`project-image-${slug}`, in `ProjectSheet.astro`). This is
+the main visual flourish on the site, don't break it.
 
 Scripts that add `window`/`document` listeners re-run after every client-side
 navigation, so they must remove the previous run's listeners first. See the
