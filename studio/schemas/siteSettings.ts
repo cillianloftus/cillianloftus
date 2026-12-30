@@ -25,6 +25,8 @@ export default defineType({
 			name: 'cvFile',
 			title: 'CV File',
 			type: 'file',
+			readOnly: true,
+			deprecated: { reason: 'The site now makes its own PDF from the CV document.' },
 		}),
 		defineField({
 			name: 'socialLinks',

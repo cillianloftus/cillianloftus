@@ -1,0 +1,400 @@
+---
+import { getCv, type CvEntry } from '../lib/cv';
+import { getSiteSettings, sanityConfigured } from '../lib/sanity';
+import { PLACE } from '../lib/design';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-400-italic.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+
+// Not a page anyone visits: the one-page A4 layout of the CV.
+// scripts/cv-pdf.mjs prints it to PDF after every build, then deletes it
+// from dist/ so only the PDF is deployed. In `npm run dev` it's at /cv-print,
+// which is the quickest way to work on the PDF's design.
+
+const cv = await getCv();
+const settings = sanityConfigured ? await getSiteSettings() : null;
+const email = settings?.email || 'hello@cillianloftus.com';
+
+const sections: { heading: string; entries: CvEntry[]; id: string }[] = [
+	{ heading: 'Work experience', entries: cv.experience, id: 'experience' },
+	{ heading: 'Education', entries: cv.education, id: 'education' },
+	{ heading: 'Research', entries: cv.research, id: 'research' },
+].filter((section) => section.entries.length > 0);
+
+/** Proper dash between dates, however it was typed. */
+const dash = (text: string) => text.replaceAll(' - ', ' – ');
+/** A PDF has no site to be relative to. */
+const absolute = (href: string) => new URL(href, Astro.site).toString();
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex" />
+		<title>Cillian Loftus - CV</title>
+	</head>
+	<body>
+		<div class="column column-side">
+			<header>
+				<h1>Cillian Loftus</h1>
+				{
+					cv.title && (
+						<p class="role">
+							{cv.title.split(', ').map((part, i) => (
+								<>
+									{i > 0 && ', '}
+									<span class="part">{part}</span>
+								</>
+							))}
+						</p>
+					)
+				}
+				<address>
+					<span>
+						<svg viewBox="0 0 24 24" aria-hidden="true"
+							><path d="M12 22s7-7 7-13a7 7 0 0 0-14 0c0 6 7 13 7 13z"></path><circle cx="12" cy="9" r="2.5"></circle></svg
+						>{PLACE}
+					</span>
+					<a href={`mailto:${email}`}>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"></path></svg>{email}
+					</a>
+					<a href="https://cillianloftus.com">
+						<svg viewBox="0 0 24 24" aria-hidden="true"
+							><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"></path></svg
+						>cillianloftus.com
+					</a>
+				</address>
+			</header>
+			{
+				cv.about && (
+					<section>
+						<h2>About me</h2>
+						<p>{cv.about}</p>
+					</section>
+				)
+			}
+			{
+				cv.skillGroups.length > 0 && (
+					<section>
+						<h2>Skills</h2>
+						{cv.skillGroups.map((group) => (
+							<div class="skill-group">
+								<h3>{group.heading}</h3>
+								{group.levels.map((level) => (
+									<p>
+										{level.label && (
+											<>
+												<i>{level.label}</i> |{' '}
+											</>
+										)}
+										{level.items.join(', ')}
+									</p>
+								))}
+							</div>
+						))}
+					</section>
+				)
+			}
+			{
+				cv.awards.length > 0 && (
+					<section>
+						<h2>Awards</h2>
+						{cv.awards.map((award) => (
+							<article>
+								<h3>{dash(award.title)}</h3>
+								{award.org && <p class="org">{award.org}</p>}
+								{award.description && <p>{award.description}</p>}
+							</article>
+						))}
+					</section>
+				)
+			}
+			{
+				cv.languages.length > 0 && (
+					<section>
+						<h2>Languages</h2>
+						{cv.languages.map((language) => (
+							<p>
+								{language.label && (
+									<>
+										<i>{language.label}</i> |{' '}
+									</>
+								)}
+								{language.value}
+							</p>
+						))}
+					</section>
+				)
+			}
+		</div>
+
+		<main class="column column-main">
+			{
+				sections.map(({ heading, entries, id }) => (
+					<section id={id}>
+						<h2>{heading}</h2>
+						{entries.map((entry) => (
+							<article>
+								<div class="entry-top">
+									<h3>{entry.href ? <a href={absolute(entry.href)}>{entry.title}</a> : entry.title}</h3>
+									{entry.dates && <span class="dates">{dash(entry.dates)}</span>}
+								</div>
+								{entry.org && <p class="org">{entry.org}</p>}
+								{entry.bullets.length > 0 && (
+									<ul>
+										{entry.bullets.map((bullet) => (
+											<li>{bullet}</li>
+										))}
+									</ul>
+								)}
+							</article>
+						))}
+					</section>
+				))
+			}
+		</main>
+
+		<script>
+			// Picks the roomiest text size and spacing that still fits one page.
+			// Below the floor it would start to feel crammed, so past that point it
+			// leaves off points instead: from the last (oldest) job upwards, always
+			// keeping one per job. The result is left on <html> for cv-pdf.mjs.
+			const root = document.documentElement;
+			const columns = [...document.querySelectorAll<HTMLElement>('.column')];
+			const leftOff: string[] = [];
+
+			const SIZE = { floor: 8.4, roomy: 9.8 }; // pt
+			const SPACE = { floor: 0.75, roomy: 1.3 }; // multiplier on every gap
+			const STEPS = 50;
+
+			function apply(roominess: number) {
+				const between = (range: { floor: number; roomy: number }) =>
+					range.floor + (range.roomy - range.floor) * roominess;
+				root.style.setProperty('--size', `${between(SIZE).toFixed(3)}pt`);
+				root.style.setProperty('--space', between(SPACE).toFixed(3));
+			}
+
+			const overflows = (column: HTMLElement) => column.scrollHeight > column.clientHeight;
+
+			function fit(): boolean {
+				for (;;) {
+					for (let step = STEPS; step >= 0; step--) {
+						apply(step / STEPS);
+						if (!columns.some(overflows)) return true;
+					}
+					// Only the main column holds points that can go.
+					if (columns.some((column) => overflows(column) && !column.matches('.column-main'))) return false;
+					const list = [...document.querySelectorAll('#experience ul')]
+						.reverse()
+						.find((ul) => ul.children.length > 1);
+					if (!list?.lastElementChild) return false;
+					leftOff.push(list.lastElementChild.textContent ?? '');
+					list.lastElementChild.remove();
+				}
+			}
+
+			// Measuring before the real fonts arrive would fit the wrong text.
+			await Promise.all([...document.fonts].map((font) => font.load()));
+			const fits = fit();
+			root.dataset.leftOff = JSON.stringify(leftOff);
+			root.dataset.fit = fits ? 'yes' : 'no'; // last: this is what cv-pdf.mjs waits for
+		</script>
+	</body>
+</html>
+
+<style>
+	@page {
+		size: A4;
+		margin: 0;
+	}
+
+	* {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+
+	html {
+		--size: 9.4pt;
+		--space: 1;
+		--color-accent: #a8402f;
+		--color-text: #12181c;
+		--color-tint: #e3ecf0;
+
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* Three columns: the accent strip, then the two columns of text. */
+	body {
+		width: 210mm;
+		height: 297mm;
+		overflow: hidden;
+		display: grid;
+		grid-template-columns: 11mm 80mm 119mm;
+		font: 400 var(--size) / 1.44 'IBM Plex Sans', sans-serif;
+		color: var(--color-text);
+		background: #ffffff;
+	}
+
+	body::before {
+		content: '';
+		background: var(--color-accent);
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.column {
+		height: 297mm;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+	}
+
+	.column > * {
+		flex-shrink: 0;
+	}
+
+	.column-side {
+		padding: 14mm 7mm 13mm 8mm;
+	}
+
+	.column-main {
+		padding: 14mm 11mm 13mm 10mm;
+		background: var(--color-tint);
+	}
+
+	h1 {
+		margin-left: -0.05em;
+		font-size: 23.4pt;
+		font-weight: 600;
+		line-height: 1;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: var(--color-accent);
+	}
+
+	.role {
+		margin-top: 2mm;
+		font-size: 12pt;
+	}
+
+	/* Breaks between the comma-separated parts, never inside one. */
+	.part {
+		white-space: nowrap;
+	}
+
+	address {
+		margin-top: calc(5mm * var(--space));
+		font-style: normal;
+	}
+
+	address > * {
+		display: flex;
+		align-items: center;
+		gap: 2.6mm;
+		margin-top: calc(1mm * var(--space));
+	}
+
+	svg {
+		flex: none;
+		width: 3.5mm;
+		height: 3.5mm;
+		fill: none;
+		stroke: var(--color-accent);
+		stroke-width: 2;
+	}
+
+	section {
+		padding-top: calc(5mm * var(--space));
+	}
+
+	.column-main section:first-child {
+		padding-top: 0;
+	}
+
+	h2 {
+		margin-bottom: calc(2.4mm * var(--space));
+		font-size: 13.5pt;
+		font-weight: 500;
+		line-height: 1.1;
+		text-transform: uppercase;
+	}
+
+	h3 {
+		font-size: 1em;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.column-main h3 {
+		font-size: 1.1em;
+	}
+
+	article + article {
+		margin-top: calc(3.6mm * var(--space));
+	}
+
+	.skill-group + .skill-group {
+		margin-top: calc(1.6mm * var(--space));
+	}
+
+	.entry-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 4mm;
+	}
+
+	.dates {
+		font: 400 0.86em / 1.3 'IBM Plex Mono', monospace;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+
+	.org,
+	i {
+		font-style: italic;
+	}
+
+	p,
+	li {
+		text-wrap: pretty;
+	}
+
+	/* "Level | skills" lines: `pretty` would strand the label on its own line. */
+	.skill-group p {
+		text-wrap: wrap;
+	}
+
+	ul {
+		margin-top: calc(1.1mm * var(--space));
+		list-style: none;
+	}
+
+	li {
+		position: relative;
+		padding-left: 3.6mm;
+	}
+
+	li + li {
+		margin-top: calc(0.6mm * var(--space));
+	}
+
+	li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.6em;
+		width: 1.1mm;
+		height: 1.1mm;
+		background: var(--color-accent);
+	}
+</style>

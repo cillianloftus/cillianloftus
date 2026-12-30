@@ -1,139 +1,60 @@
 ---
 import Sheet from '../layouts/Sheet.astro';
 import Icon from '../components/design/Icon.astro';
+import { cvPdfPath, getCv } from '../lib/cv';
 import { getSiteSettings, sanityConfigured } from '../lib/sanity';
 import { PLACE } from '../lib/design';
 
 const siteSettings = sanityConfigured ? await getSiteSettings() : null;
 const email = siteSettings?.email || 'hello@cillianloftus.com';
-// A file in public/, not Site Settings' CV File: that one was uploaded by
-// hand and had drifted from this page.
-const cvHref = '/cillian-loftus-cv.pdf';
 
-const experience = [
-	{
-		role: 'Student Architect',
-		org: 'Taylor McCarney Architects, Castlebar',
-		dates: 'September 2026 to present',
-		bullets: [],
-	},
-	{
-		role: 'Crew Member',
-		org: 'McDonald’s, Castlebar',
-		dates: 'June 2022 to present',
-		bullets: [
-			'Provide customer service in a fast-paced environment, handling orders accurately and efficiently under pressure.',
-			'Support team operations across front-of-house and kitchen, adapting to whichever station the shift requires.',
-			'Train new team members on service standards and daily operations.',
-		],
-	},
-	{
-		role: 'Full Stack Web Developer',
-		org: 'Freelance',
-		dates: 'August 2017 to September 2023',
-		bullets: [
-			'Ran a freelance practice throughout secondary school and university.',
-			'Designed and developed custom websites and web-based applications for independent clients internationally.',
-			'Handled user interfaces, back-end architecture and database integrations across the full stack.',
-			'Sourced and managed clients independently, from initial brief through to delivery.',
-		],
-	},
-];
+const { title, experience, education, research, awards, skillGroups, languages } = await getCv();
 
-const education = [
-	{
-		degree: 'Bachelor of Architecture (B.Arch)',
-		org: 'University of Limerick',
-		dates: '2023 to present',
-		bullets: [
-			'School of Architecture (SAUL); third year of a five-year degree completed.',
-			'Three years of studio work centred on the adaptive reuse of existing buildings in Limerick City, including a multi-storey car park converted to housing, a church adapted as public space with shelter provision, and a laneway block reused as a healthcare centre.',
-		],
-	},
-	{
-		degree: 'Mathematics',
-		org: 'Trinity College Dublin',
-		dates: '2020 to 2022',
-		bullets: ['Completed two years before transferring to Architecture at University of Limerick.'],
-	},
-];
-
-const research = [
-	{
-		title: 'How Much Does a Cloud Weigh?',
-		subtitle: 'The Architecture of Artificial Intelligence in Ireland',
-		dates: 'May 2026',
-		href: '/writing/how-much-does-a-cloud-weigh',
-		bullets: [
-			'Examined the physical and infrastructural footprint of AI and cloud computing through a series of Irish case studies.',
-			'Primary research across two sites: a full-frontage photographic survey rectified into a building elevation where none existed, site mapping over aerial imagery, and national consumption figures compiled from CSO returns and planning submissions.',
-			'Argued that restrictions on Dublin’s grid have pushed data centre development into western regions ill-equipped to absorb it, shifting the burden rather than resolving it, and read these buildings as a new and largely unexamined rural typology.',
-		],
-	},
-];
-
-const awards = [
-	{
-		title: 'RIAI Architecture Ireland Student Writing Prize 2026, Highly Commended',
-		org: 'Royal Institute of the Architects of Ireland',
-		description: 'For “How Much Does a Cloud Weigh?”, adapted from the third-year dissertation. Entries judged anonymously.',
-	},
-	{
-		title: 'SAUL Dissertation Prize 2026, Joint Winner',
-		org: 'University of Limerick',
-		description: 'Judged by an external panel and presented at the opening of the Design@UL exhibition.',
-	},
-];
-
+// Languages are their own list in the Studio, and one more skills group here.
 const skills = [
-	{
-		heading: 'Design software',
-		levels: [
-			['Advanced', 'AutoCAD, Photoshop, InDesign'],
-			['Proficient', 'Rhino, SketchUp, Revit'],
-			['Working knowledge', 'Grasshopper, Illustrator'],
-		],
-	},
-	{
-		heading: 'Code',
-		levels: [
-			['Advanced', 'Python, JavaScript, HTML, CSS'],
-			['Proficient', 'SQL, Node.js, Git'],
-		],
-	},
-	{ heading: 'Other', levels: [['', 'Physical model-making, Microsoft Office (Excel, Word)']] },
-	{
-		heading: 'Languages',
-		levels: [
-			['Native', 'English'],
-			['Fluent', 'Irish'],
-			['Leaving Certificate', 'French'],
-		],
-	},
+	...skillGroups.map((group) => ({ ...group, id: undefined as string | undefined })),
+	...(languages.length > 0
+		? [
+				{
+					heading: 'Languages',
+					id: 'languages-heading',
+					levels: languages.map(({ label, value }) => ({ label, items: [value] })),
+				},
+			]
+		: []),
 ];
-
-const jobs = experience.map((job) => ({ title: job.role, ...job }));
-const studies = education.map((entry) => ({ title: entry.degree, ...entry }));
 ---
 
 <Sheet title="CV · Cillian Loftus" description="Cillian Loftus's CV: education, experience, and research." name="CV">
 	<div class="doc">
 		<header class="doc-head">
 			<h1 class="title">CV</h1>
-			<p>Student Architect, <span class="nowrap">Part 1 Architectural Assistant</span></p>
+			{
+				title && (
+					<p>
+						{/* Breaks between the comma-separated parts, never inside one. */}
+						{title.split(', ').map((part, i) => (
+							<>
+								{i > 0 && ', '}
+								<span class="nowrap">{part}</span>
+							</>
+						))}
+					</p>
+				)
+			}
 			<ul class="contact">
 				<li><Icon name="place" /><span>{PLACE}</span></li>
 				<li><Icon name="email" /><a href={`mailto:${email}`}>{email}</a></li>
 			</ul>
 		</header>
-		<a class="go download" href={cvHref} download="Cillian Loftus - CV.pdf">Download as a PDF</a>
+		<a class="go download" href={cvPdfPath} download="Cillian Loftus - CV.pdf">Download as a PDF</a>
 
 		<div class="columns">
 			<div>
 				{
 					[
-						{ heading: 'Work experience', id: 'experience-heading', band: 'var(--ink)', entries: jobs },
-						{ heading: 'Education', id: 'education-heading', band: 'var(--terra)', entries: studies },
+						{ heading: 'Work experience', id: 'experience-heading', band: 'var(--ink)', entries: experience },
+						{ heading: 'Education', id: 'education-heading', band: 'var(--terra)', entries: education },
 					].map((section) => (
 						<section class="band" style={`--c:${section.band}`}>
 							<h2 id={section.id}>{section.heading}</h2>
@@ -141,11 +62,13 @@ const studies = education.map((entry) => ({ title: entry.degree, ...entry }));
 								{section.entries.map((entry) => (
 									<li>
 										<h3>{entry.title}</h3>
-										<p class="meta">
-											{entry.org}
-											<br />
-											{entry.dates}
-										</p>
+										{(entry.org || entry.dates) && (
+											<p class="meta">
+												{entry.org}
+												{entry.org && entry.dates && <br />}
+												{entry.dates}
+											</p>
+										)}
 										{entry.bullets.length > 0 && (
 											<ul class="bullets">
 												{entry.bullets.map((bullet) => (
@@ -167,18 +90,22 @@ const studies = education.map((entry) => ({ title: entry.degree, ...entry }));
 						research.map((entry) => (
 							<>
 								<h3>
-									<a href={entry.href}>{entry.title}</a>
+									{entry.href ? <a href={entry.href}>{entry.title}</a> : entry.title}
 								</h3>
-								<p class="meta">
-									{entry.subtitle}
-									<br />
-									{entry.dates}
-								</p>
-								<ul class="bullets">
-									{entry.bullets.map((bullet) => (
-										<li>{bullet}</li>
-									))}
-								</ul>
+								{(entry.org || entry.dates) && (
+									<p class="meta">
+										{entry.org}
+										{entry.org && entry.dates && <br />}
+										{entry.dates}
+									</p>
+								)}
+								{entry.bullets.length > 0 && (
+									<ul class="bullets">
+										{entry.bullets.map((bullet) => (
+											<li>{bullet}</li>
+										))}
+									</ul>
+								)}
 							</>
 						))
 					}
@@ -189,8 +116,8 @@ const studies = education.map((entry) => ({ title: entry.degree, ...entry }));
 								<Icon name="award" />
 								<div>
 									<h3>{award.title}</h3>
-									<p class="meta">{award.org}</p>
-									<p>{award.description}</p>
+									{award.org && <p class="meta">{award.org}</p>}
+									{award.description && <p>{award.description}</p>}
 								</div>
 							</div>
 						))
@@ -201,12 +128,12 @@ const studies = education.map((entry) => ({ title: entry.degree, ...entry }));
 					{
 						skills.map((group) => (
 							<>
-								<h3 id={group.heading === 'Languages' ? 'languages-heading' : undefined}>{group.heading}</h3>
+								<h3 id={group.id}>{group.heading}</h3>
 								<dl class="levels">
-									{group.levels.map(([level, items]) => (
+									{group.levels.map((level) => (
 										<div>
-											{level && <dt>{level}</dt>}
-											<dd>{items}</dd>
+											{level.label && <dt>{level.label}</dt>}
+											<dd>{level.items.join(', ')}</dd>
 										</div>
 									))}
 								</dl>
