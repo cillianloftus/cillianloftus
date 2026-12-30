@@ -1,0 +1,145 @@
+---
+import Page from '../layouts/Page.astro';
+import { WORKS } from '../works';
+
+const LINE = 'Fun ideas I want to get out into the world.';
+---
+
+<Page title="Studio Loftus" description={LINE}>
+	<h1><span>Studio</span> <span>Loftus</span></h1>
+	<div class="row">
+		<p class="line">{LINE}</p>
+		<p class="soon">More coming soon</p>
+	</div>
+	{
+		WORKS.map((work) => (
+			<article class="row">
+				<div class="about">
+					<h2>{work.name}</h2>
+					<p>{work.about}</p>
+				</div>
+				<div class="side">
+					<p class="kind">{work.kind}</p>
+					<a class="go" href={work.href}>
+						Open {work.name}
+					</a>
+				</div>
+			</article>
+		))
+	}
+</Page>
+
+<style>
+	/* Both words are six letters, so they stack into one block. */
+	h1 {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		justify-content: center;
+		padding: 48px var(--m) 52px;
+		font-size: min(27vw, 25svh);
+		font-weight: 600;
+		line-height: 0.92;
+		letter-spacing: -0.045em;
+	}
+
+	/* S and L each sit in from their own edge by a different amount; line both
+	   up with the text below. */
+	h1 span {
+		margin-left: -0.035em;
+	}
+
+	h1 span + span {
+		margin-left: -0.08em;
+	}
+
+	.row {
+		border-top: var(--rule);
+	}
+
+	.line,
+	.soon {
+		padding: 20px var(--m) 22px;
+		font-size: 22px;
+		line-height: 1.25;
+		letter-spacing: -0.01em;
+		text-wrap: balance;
+	}
+
+	.soon {
+		border-top: var(--rule);
+		font-weight: 600;
+	}
+
+	.about {
+		padding: 22px var(--m) 24px;
+	}
+
+	h2 {
+		margin-bottom: 8px;
+		font-size: 34px;
+		font-weight: 600;
+		line-height: 1.05;
+		letter-spacing: -0.02em;
+	}
+
+	.about p {
+		max-width: 30em;
+		font-size: 17px;
+		line-height: 1.4;
+	}
+
+	.kind {
+		padding: 12px var(--m) 13px;
+		border-top: var(--rule);
+		font: 400 15px/1.36 var(--mono);
+	}
+
+	.side .go {
+		border-top: var(--rule);
+	}
+
+	@media (min-width: 900px) {
+		h1 {
+			padding-block: 56px;
+			font-size: min(21vw, 29svh, 310px);
+		}
+
+		.row {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.line,
+		.soon {
+			padding-block: 26px 28px;
+			font-size: 26px;
+		}
+
+		.soon,
+		.side {
+			border-top: 0;
+			border-left: var(--rule);
+		}
+
+		.about {
+			padding-block: 30px 34px;
+		}
+
+		.side {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.kind {
+			flex: 1;
+			padding-block: 34px 18px;
+			border-top: 0;
+		}
+
+		.side .go {
+			min-height: 68px;
+			font-size: 17px;
+		}
+	}
+</style>

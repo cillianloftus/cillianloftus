@@ -1,0 +1,25 @@
+---
+import Page from '../layouts/Page.astro';
+---
+
+<Page title="Page not found | Studio Loftus" description="There is nothing at this address." noindex>
+	<h1>Nothing here yet</h1>
+	<a class="go" href="/">Studio Loftus</a>
+</Page>
+
+<style>
+	h1 {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		padding: 48px var(--m);
+		font-size: clamp(46px, 13vw, 150px);
+		font-weight: 600;
+		line-height: 0.96;
+		letter-spacing: -0.035em;
+	}
+
+	.go {
+		border-top: var(--rule);
+	}
+</style>

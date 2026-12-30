@@ -1,0 +1,109 @@
+/* The same drawing-sheet look as cillianloftus.com (site/src/styles/design.css),
+   cut down to what this site uses. Studio Loftus is the ochre. Keep the values
+   the two share in step. */
+
+:root {
+	--ochre: #e3b066;
+	--ink: #12181c;
+
+	--sans: 'IBM Plex Sans', system-ui, sans-serif;
+	--mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+	--m: 20px;
+	--rule: 1.5px solid var(--ink);
+	--arrow: polygon(0 42%, 80% 42%, 58% 8%, 70% 0, 100% 50%, 70% 100%, 58% 92%, 80% 58%, 0 58%);
+
+	color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	background: var(--ochre);
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	min-height: 100svh;
+	margin: 0;
+	color: var(--ink);
+	font: 400 18px/1.45 var(--sans);
+}
+
+h1,
+h2,
+p,
+ul {
+	margin: 0;
+	padding: 0;
+}
+
+a {
+	color: inherit;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: -5px;
+}
+
+/* Links and actions always get a line of their own, with an arrow. */
+.go {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	min-height: 64px;
+	padding: 10px var(--m);
+	font-size: 19px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	text-decoration: none;
+}
+
+.go::after {
+	content: '';
+	flex: none;
+	width: 22px;
+	height: 12px;
+	background: currentColor;
+	clip-path: var(--arrow);
+	transition: translate 0.2s ease;
+}
+
+.go:hover::after,
+.go:focus-visible::after,
+.go:active::after {
+	translate: 5px 0;
+}
+
+/* No arrow stays shifted after a tap. */
+@media (hover: none) {
+	.go:hover:not(:active)::after {
+		translate: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.go::after {
+		transition: none;
+		translate: none !important;
+	}
+}
+
+@media (min-width: 900px) {
+	:root {
+		--m: 38px;
+	}
+}
