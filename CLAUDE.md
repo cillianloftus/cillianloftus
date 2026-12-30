@@ -317,8 +317,7 @@ serves a one-page A4 PDF made on every build from the same data as the page.
 - **Studio**: always manual, `npm run build && npx wrangler deploy` from
   `studio/`. Not `sanity deploy`, which publishes to `*.sanity.studio`.
   Its address is set in `studio/wrangler.jsonc` and must also be in the Sanity
-  project's CORS origins, with credentials. `studio.cillianloftus.com` is kept
-  free for a future Studio Loftus site.
+  project's CORS origins, with credentials.
 
 ## Gotchas
 
