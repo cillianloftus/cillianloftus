@@ -18,7 +18,7 @@ const settings = sanityConfigured ? await getSiteSettings() : null;
 const email = settings?.email || 'hello@cillianloftus.com';
 
 const sections: { heading: string; entries: CvEntry[]; id: string }[] = [
-	{ heading: 'Work experience', entries: cv.experience, id: 'experience' },
+	{ heading: 'Work Experience', entries: cv.experience, id: 'experience' },
 	{ heading: 'Education', entries: cv.education, id: 'education' },
 	{ heading: 'Research', entries: cv.research, id: 'research' },
 ].filter((section) => section.entries.length > 0);
@@ -71,7 +71,7 @@ const absolute = (href: string) => new URL(href, Astro.site).toString();
 			{
 				cv.about && (
 					<section>
-						<h2>About me</h2>
+						<h2>About Me</h2>
 						<p>{cv.about}</p>
 					</section>
 				)

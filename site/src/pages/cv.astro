@@ -45,15 +45,17 @@ const skills = [
 			<ul class="contact">
 				<li><Icon name="place" /><span>{PLACE}</span></li>
 				<li><Icon name="email" /><a href={`mailto:${email}`}>{email}</a></li>
+				<li class="download">
+					<Icon name="cv" /><a href={cvPdfPath} download="Cillian Loftus - CV.pdf">Download as a PDF</a>
+				</li>
 			</ul>
 		</header>
-		<a class="go download" href={cvPdfPath} download="Cillian Loftus - CV.pdf">Download as a PDF</a>
 
 		<div class="columns">
 			<div>
 				{
 					[
-						{ heading: 'Work experience', id: 'experience-heading', band: 'var(--ink)', entries: experience },
+						{ heading: 'Work Experience', id: 'experience-heading', band: 'var(--ink)', entries: experience },
 						{ heading: 'Education', id: 'education-heading', band: 'var(--terra)', entries: education },
 					].map((section) => (
 						<section class="band" style={`--c:${section.band}`}>
@@ -147,8 +149,20 @@ const skills = [
 </Sheet>
 
 <style>
-	.download {
+	/* The download link used to be a full-width bar here and drew this line. */
+	.doc-head {
 		border-bottom: var(--rule-ink);
+	}
+
+	/* A quiet line of text, but still a 44px target. */
+	.download a {
+		position: relative;
+	}
+
+	.download a::after {
+		content: '';
+		position: absolute;
+		inset: -8px 0 -14px;
 	}
 
 	@media print {
