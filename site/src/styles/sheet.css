@@ -428,12 +428,18 @@
 
 /* In a run of sheets every second one is a shade deeper, with a broken white
    line between, so it's plain where one work ends. */
-.run > .sheet + .sheet {
+.run > .sheet ~ .sheet {
 	border-top: 2px dotted #fff;
 }
-.run > .sheet.terra:nth-child(even) {
+/* of-type, not child: Astro puts the component's script among the sheets. */
+.run > .sheet.terra:nth-of-type(even) {
 	background: var(--terra-deep);
 }
-.run > .sheet.blue:nth-child(even) {
+.run > .sheet.blue:nth-of-type(even) {
 	background: var(--blue-deep);
+}
+
+/* A link across the whole sheet lines up with the text above it. */
+.sheet > .actions .go {
+	padding-inline: var(--m);
 }

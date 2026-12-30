@@ -204,7 +204,7 @@ the currently visible triggers in DOM order, so it respects the filter.
 - `prefers-reduced-motion` is checked in the script, because CSS doesn't reach
   WAAPI animations.
 - Touch zoom is native pinch-zoom; desktop is click to zoom, drag to pan.
-- Backdrop stays at 75% black, deliberately not solid.
+- Backdrop is solid ink, so nothing of the page shows behind a drawing.
 - Pinch-zoom and swipe feel need checking on a real phone, not just Playwright.
 
 **Back closes what's open**: the `popstate` listener is inline in
@@ -213,7 +213,7 @@ the currently visible triggers in DOM order, so it respects the filter.
 
 **View Transitions**: enabled. Project thumbnails morph into the project
 page hero through a shared `transition:name` (`project-image-${slug}`), from
-both the home page and the portfolio index (`ProjectCard.astro`). This is the
+both the home page and the portfolio index (the sheets in `components/design/`). This is the
 main visual flourish on the site, don't break it.
 
 Scripts that add `window`/`document` listeners re-run after every client-side
@@ -319,7 +319,7 @@ section, deliberately not per-person access. Checked server-side in
 - Site and Studio are both live, at `cillianloftus.com` and
   `studio.cillianloftus.com`, reading real content from Sanity.
 - Every route under "URL structure" is built.
-- `/photography` is in the nav but left off the home page's link list until it
-  has real photos (see the comment in `index.astro`).
+- `/photography` is built but left out of the menu, lists and sitemap until
+  `PHOTOS` in `lib/design.ts` is switched on.
 - One private chapbook is published behind the password. No projects are
   private at the moment.
