@@ -316,7 +316,15 @@ const groups = [
 		};
 
 		readUrl();
+
+		// Reloading a filtered address starts at the top, like a fresh visit.
+		// Only once, so going back to the page later still restores the scroll.
+		if (reloaded) scrollTo({ top: 0, behavior: 'instant' });
+		reloaded = false;
 	}
+
+	const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+	let reloaded = entry?.type === 'reload' && entry.name === location.href && !!location.search;
 
 	document.addEventListener('astro:page-load', init);
 </script>
