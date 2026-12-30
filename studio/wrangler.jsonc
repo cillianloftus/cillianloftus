@@ -1,6 +1,11 @@
 {
   "name": "cillianloftus-studio",
   "compatibility_date": "2026-09-07",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "edit.cillianloftus.com", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
