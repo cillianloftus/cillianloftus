@@ -1,7 +1,8 @@
 /** Sitewide identity from Sanity's siteSettings, with fallbacks for a
  * checkout with no Sanity configured. */
 import { getSiteSettings, sanityConfigured } from './sanity';
-import type { IconName } from '../components/icons/Icon.astro';
+
+type IconName = 'email' | 'linkedin' | 'github' | 'instagram' | 'pinterest' | 'spotify';
 
 export interface Social {
 	name: string;
@@ -11,7 +12,7 @@ export interface Social {
 
 const fallbackSocialLinks: Social[] = [
 	{ name: 'LinkedIn', href: 'https://www.linkedin.com/in/cillianloftus', icon: 'linkedin' },
-	{ name: 'Email', href: 'mailto:cillianloftus@gmail.com', icon: 'email' },
+	{ name: 'Email', href: 'mailto:hello@cillianloftus.com', icon: 'email' },
 	{ name: 'GitHub', href: 'https://github.com/cillianloftus', icon: 'github' },
 	{ name: 'Instagram', href: 'https://www.instagram.com/cillianloftus', icon: 'instagram' },
 	{ name: 'Pinterest', href: 'https://www.pinterest.com/cillian0272', icon: 'pinterest' },

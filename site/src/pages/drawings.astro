@@ -1,480 +1,619 @@
 ---
-import Base from '../layouts/Base.astro';
-import DrawingImage from '../components/DrawingImage.astro';
+import Sheet from '../layouts/Sheet.astro';
+import Rows from '../components/design/Rows.astro';
 import Lightbox from '../components/Lightbox.astro';
-import { getDrawings, getProjects, sanityConfigured } from '../lib/sanity';
+import { getContent } from '../lib/content';
 import { PROJECTIONS, MEDIUMS } from '../lib/types';
 
-const projects = sanityConfigured ? await getProjects() : [];
-const standaloneDrawings = sanityConfigured ? await getDrawings() : [];
+const { drawings } = await getContent();
 
-const projectDrawings = projects.flatMap((project) =>
-	(project.drawings ?? []).map((drawing) => ({
-		...drawing,
-		year: project.date ? project.date.slice(0, 4) : 'Undated',
-		date: project.date,
-		projectSlug: project.slug,
-		projectTitle: project.title,
-		writingSlug: undefined,
-		writingTitle: undefined,
-	})),
-);
+const used = <T extends { value: string }>(options: T[], key: 'projection' | 'medium') =>
+	options.filter((option) => drawings.some((d) => (d[key] as string[] | undefined)?.includes(option.value)));
+const years = [...new Set(drawings.map((d) => d.year))].sort((a, b) => b.localeCompare(a));
 
-const looseDrawings = standaloneDrawings.map((drawing) => ({
-	...drawing,
-	year: drawing.date.slice(0, 4),
-	projectSlug: undefined,
-	projectTitle: undefined,
-	writingSlug: drawing.relatedWriting?.slug,
-	writingTitle: drawing.relatedWriting?.title,
-}));
-
-const allDrawings = [...projectDrawings, ...looseDrawings].sort((a, b) =>
-	(b.date ?? '0000-00-00').localeCompare(a.date ?? '0000-00-00'),
-);
-
-const YEARS = Array.from(new Set(allDrawings.map((d) => d.year)))
-	.sort((a, b) => b.localeCompare(a))
-	.map((year) => ({ value: year, label: year }));
-
-const projectionCounts = Object.fromEntries(
-	PROJECTIONS.map((p) => [p.value, allDrawings.filter((d) => d.projection?.includes(p.value)).length]),
-);
-const mediumCounts = Object.fromEntries(
-	MEDIUMS.map((m) => [m.value, allDrawings.filter((d) => d.medium?.includes(m.value)).length]),
-);
-const yearCounts = Object.fromEntries(YEARS.map((y) => [y.value, allDrawings.filter((d) => d.year === y.value).length]));
-
-function sizesAttrFor(size: string | undefined) {
-	if (size === 'full') return '100vw';
-	if (size === 'large') return '(min-width: 900px) 66vw, 100vw';
-	return '(min-width: 900px) 33vw, (min-width: 600px) 50vw, 100vw';
-}
+const groups = [
+	{ axis: 'projection', label: 'Projection', options: used(PROJECTIONS, 'projection') },
+	{ axis: 'medium', label: 'Medium', options: used(MEDIUMS, 'medium') },
+	{ axis: 'year', label: 'Year', options: years.map((year) => ({ value: year, label: year })) },
+];
 ---
 
-<Base
+<Sheet
 	title="Drawings · Cillian Loftus"
 	description="Every plan, section, and sketch from the studio work, filterable."
+	area="drawings"
 >
-	<section class="drawings-page" data-pagefind-body>
-		<header>
-			<p class="eyebrow">Drawings</p>
-			<h1 data-pagefind-meta="title">Every drawing.</h1>
-		</header>
+	<div class="drawings" data-area="drawings">
+		<h1 class="sr">Drawings</h1>
+		<div class="bar">
+			<div class="heads">
+				{
+					groups.map((group) => (
+						<button type="button" data-open={group.axis} aria-expanded="false" aria-controls={`panel-${group.axis}`}>
+							{group.label}
+							<b hidden />
+							<i aria-hidden="true" />
+						</button>
+					))
+				}
+			</div>
+			<div class="tags" hidden>
+				<div class="chosen"></div>
+				<button type="button" class="more" hidden></button>
+				<button type="button" class="clear">Clear all</button>
+			</div>
+			{
+				groups.map((group) => (
+					<div class="panel" id={`panel-${group.axis}`} data-axis={group.axis} role="group" aria-label={group.label} hidden>
+						<div class="panel-head">
+							<strong>{group.label}</strong>
+							<span>
+								<button type="button" class="clear-group">Clear</button>
+								<button type="button" class="done">Done</button>
+							</span>
+						</div>
+						{group.options.map((option) => (
+							<label>
+								<input type="checkbox" value={option.value} />
+								<span>{option.label}</span>
+								<output />
+							</label>
+						))}
+					</div>
+				))
+			}
+		</div>
+		<div class="shade" hidden></div>
 
-		<div class="filter-bar">
-			<div class="filter-row" role="group" aria-label="Filter by projection">
-				{
-					PROJECTIONS.map((p) => (
-						<button type="button" class="filter-pill" data-axis="projection" data-value={p.value} aria-pressed="false">
-							{p.label} <span class="pill-count">{projectionCounts[p.value]}</span>
-						</button>
-					))
-				}
-			</div>
-			<div class="filter-row" role="group" aria-label="Filter by medium">
-				{
-					MEDIUMS.map((m) => (
-						<button type="button" class="filter-pill" data-axis="medium" data-value={m.value} aria-pressed="false">
-							{m.label} <span class="pill-count">{mediumCounts[m.value]}</span>
-						</button>
-					))
-				}
-			</div>
-			<div class="filter-row" role="group" aria-label="Filter by year">
-				{
-					YEARS.map((y) => (
-						<button type="button" class="filter-pill" data-axis="year" data-value={y.value} aria-pressed="false">
-							{y.label} <span class="pill-count">{yearCounts[y.value]}</span>
-						</button>
-					))
-				}
+		<div class="size">
+			<span class="shown" aria-live="polite">{drawings.length} of {drawings.length} shown</span>
+			<div role="group" aria-label="Size">
+				<button type="button" data-size="" aria-pressed="true">Large</button>
+				<button type="button" data-size="medium" aria-pressed="false">Medium</button>
+				<button type="button" data-size="small" aria-pressed="false">Small</button>
 			</div>
 		</div>
 
-		<ul class="drawing-list">
-			{
-				allDrawings.map((drawing, index) => (
-					<li
-						class="drawing-item"
-						data-projection={(drawing.projection ?? []).join(' ')}
-						data-medium={(drawing.medium ?? []).join(' ')}
-						data-year={drawing.year}
-						data-size={drawing.size || 'normal'}
-					>
-						<DrawingImage
-							drawing={drawing}
-							sizes={sizesAttrFor(drawing.size)}
-							lightbox
-							priority={index === 0}
-						/>
-						<p class="caption">
-							{drawing.caption}
-							{drawing.projectSlug && (
-								<>
-									{' '}
-									&middot; <a href={`/portfolio/${drawing.projectSlug}`}>{drawing.projectTitle}</a>
-								</>
-							)}
-							{drawing.writingSlug && (
-								<>
-									{' '}
-									&middot; <a href={`/writing/${drawing.writingSlug}`}>{drawing.writingTitle}</a>
-								</>
-							)}
-						</p>
-					</li>
-				))
-			}
-		</ul>
-	</section>
-
+		<div class="list">
+			<Rows drawings={drawings} credit priority />
+		</div>
+		<p class="none" hidden>No drawings match those choices.</p>
+	</div>
 	<Lightbox />
-</Base>
+</Sheet>
 
-<script is:inline>
-	function initDrawingsFilter() {
-		// This re-runs on every astro:after-swap (client-side nav via View
-		// Transitions), but window-level listeners added below aren't scoped
-		// to the DOM it swaps out, without removing the previous run's pair
-		// first, repeat visits to this page permanently accumulate resize/
-		// popstate listeners, each closing over that visit's now-detached
-		// `list`/`items`/`state`.
-		if (window.__drawingsFilterCleanup) window.__drawingsFilterCleanup();
+<script>
+	import { openOverlay, dismissOverlay } from '../lib/overlay';
 
-		var root = document.querySelector('.drawings-page');
+	declare global {
+		interface Window {
+			__drawingsCleanup?: () => void;
+		}
+	}
+
+	type Axis = 'projection' | 'medium' | 'year';
+	const AXES: Axis[] = ['projection', 'medium', 'year'];
+
+	function init() {
+		window.__drawingsCleanup?.();
+		window.__drawingsCleanup = undefined;
+		const root = document.querySelector<HTMLElement>('.drawings');
 		if (!root) return;
 
-		var pillButtons = Array.prototype.slice.call(root.querySelectorAll('.filter-pill'));
-		var items = Array.prototype.slice.call(root.querySelectorAll('.drawing-item'));
-		var list = root.querySelector('.drawing-list');
-		var GAP = 24;
+		const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+		const all = <T extends HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)];
+		const items = all('.drawing-item').map((el) => ({
+			el,
+			projection: el.dataset.projection!.split(' '),
+			medium: el.dataset.medium!.split(' '),
+			year: [el.dataset.year!],
+		}));
+		const boxes = all<HTMLInputElement>('.panel input');
+		const axisOf = (box: HTMLInputElement) => box.closest<HTMLElement>('.panel')!.dataset.axis as Axis;
+		const chosen = () =>
+			Object.fromEntries(AXES.map((axis) => [axis, boxes.filter((b) => b.checked && axisOf(b) === axis).map((b) => b.value)])) as Record<Axis, string[]>;
 
-		// Column-balanced layout, walking items in the exact order they're in on the
-		// page (which mirrors their order in Studio). Each item goes into whichever
-		// column (or, for a 'large'/'full' spanning item, run of columns) is
-		// currently shortest, so the container's total height stays minimal rather
-		// than one column running long while another sits short.
-		function columnsFor(width) {
-			if (width >= 900) return 3;
-			if (width >= 600) return 2;
-			return 1;
-		}
+		// Choices widen within a group and narrow across groups.
+		const matches = (item: (typeof items)[number], filters: Record<Axis, string[]>, skip?: Axis) =>
+			AXES.every((axis) => axis === skip || !filters[axis].length || filters[axis].some((v) => item[axis].includes(v)));
 
-		function layoutMasonry() {
-			var visible = items.filter((item) => !item.classList.contains('is-hidden'));
-			var containerWidth = list.clientWidth;
-			var columns = columnsFor(containerWidth);
+		let expanded = false;
 
-			if (columns <= 1) {
-				list.style.height = '';
-				visible.forEach((item) => {
-					item.style.position = '';
-					item.style.width = '';
-					item.style.left = '';
-					item.style.top = '';
-					item.style.marginBottom = '';
-				});
-				list.classList.remove('masonry-active');
-				return;
+		function fitTags() {
+			const tags = $('.tags');
+			const more = $<HTMLButtonElement>('.more');
+			const buttons = all('.chosen button');
+			tags.classList.toggle('expanded', expanded);
+			buttons.forEach((b) => (b.hidden = false));
+			more.hidden = !expanded || buttons.length < 2;
+			more.textContent = 'Fewer';
+			if (expanded || tags.hidden) return;
+			const room = $('.chosen');
+			const overflowing = () => room.scrollWidth > room.clientWidth + 1;
+			let cut = 0;
+			while (overflowing() && cut < buttons.length - 1) {
+				buttons[buttons.length - 1 - cut].hidden = true;
+				cut++;
+				more.hidden = false;
+				more.textContent = `+${cut}`;
 			}
-
-			list.classList.add('masonry-active');
-			var colWidth = (containerWidth - GAP * (columns - 1)) / columns;
-			var colHeights = new Array(columns).fill(0);
-
-			function shortestStart(span) {
-				var bestStart = 0;
-				var bestHeight = Infinity;
-				for (var start = 0; start <= columns - span; start++) {
-					var windowHeight = Math.max.apply(null, colHeights.slice(start, start + span));
-					if (windowHeight < bestHeight) {
-						bestHeight = windowHeight;
-						bestStart = start;
-					}
-				}
-				return bestStart;
-			}
-
-			// 'full' always spans every column currently on screen, not a fixed
-			// number, so it stays full-width whether that's 3 columns or 1.
-			function spanFor(size) {
-				if (size === 'full') return columns;
-				if (size === 'large') return Math.min(2, columns);
-				return 1;
-			}
-
-			visible.forEach((item) => {
-				var span = spanFor(item.dataset.size);
-				var startCol = shortestStart(span);
-				var width = colWidth * span + GAP * (span - 1);
-
-				item.style.marginBottom = '0';
-				item.style.position = 'absolute';
-				item.style.width = width + 'px';
-				item.style.left = startCol * (colWidth + GAP) + 'px';
-
-				var top = Math.max.apply(null, colHeights.slice(startCol, startCol + span));
-				item.style.top = top + 'px';
-
-				var height = item.offsetHeight;
-				var newBottom = top + height + GAP;
-				for (var i = startCol; i < startCol + span; i++) colHeights[i] = newBottom;
-			});
-
-			list.style.height = Math.max.apply(null, colHeights) - GAP + 'px';
 		}
 
-		// Combinator for values selected within the same axis: 'and' means a drawing must
-		// match every selected pill (e.g. Plan + Axonometric shows only drawings tagged both),
-		// 'or' means matching any one is enough (e.g. 2024 + 2026 shows drawings from either).
-		// Different axes are always ANDed together regardless of their own combinator.
-		var AXES = [
-			{ key: 'projection', combinator: 'and' },
-			{ key: 'medium', combinator: 'and' },
-			{ key: 'year', combinator: 'or' },
-		];
-
-		function getStateFromURL() {
-			var params = new URLSearchParams(location.search);
-			var state = {};
-			AXES.forEach(({ key }) => {
-				state[key] = new Set((params.get(key) || '').split(',').filter(Boolean));
+		function writeUrl() {
+			const filters = chosen();
+			const url = new URL(location.href);
+			AXES.forEach((axis) => {
+				if (filters[axis].length) url.searchParams.set(axis, filters[axis].join(','));
+				else url.searchParams.delete(axis);
 			});
-			return state;
+			// The router's own state is kept, or Back from a project breaks.
+			history.replaceState(history.state, '', url);
 		}
 
-		function stateToURL(state) {
-			var params = new URLSearchParams();
-			AXES.forEach(({ key }) => {
-				if (state[key].size) params.set(key, Array.from(state[key]).join(','));
-			});
-			var qs = params.toString();
-			return qs ? location.pathname + '?' + qs : location.pathname;
-		}
-
-		function matches(item, state) {
-			return AXES.every(({ key, combinator }) => {
-				var selected = state[key];
-				if (selected.size === 0) return true;
-				var itemValues = item.dataset[key].split(' ');
-				if (combinator === 'or') {
-					return Array.from(selected).some((v) => itemValues.includes(v));
-				}
-				return Array.from(selected).every((v) => itemValues.includes(v));
-			});
-		}
-
-		function countFor(axis, value, state) {
-			var combinator = AXES.find((a) => a.key === axis).combinator;
-
-			if (combinator === 'or') {
-				// Values within an OR axis don't narrow each other, so show this value's own
-				// count under the other axes' current constraints, ignoring this axis's own
-				// selection (otherwise every not-yet-selected value in the row would read 0).
-				var trialState = {};
-				AXES.forEach(({ key }) => {
-					trialState[key] = key === axis ? new Set([value]) : state[key];
-				});
-				return items.filter((item) => matches(item, trialState)).length;
-			}
-
-			return items.filter((item) => {
-				if (!matches(item, state)) return false;
-				return item.dataset[axis].split(' ').includes(value);
-			}).length;
-		}
-
-		function render() {
-			var state = getStateFromURL();
-
-			// A pill that's selected can be left stranded at zero results by a change
-			// elsewhere (most commonly: narrowing projection/medium zeroes out a year
-			// that's part of the OR-selected year row). Auto-deselect those rather than
-			// leave them highlighted while contributing nothing. Pruning only removes
-			// constraints, so this can't itself zero out anything else in the same pass.
-			var pruned = false;
-			AXES.forEach(({ key }) => {
-				Array.from(state[key]).forEach((value) => {
-					if (countFor(key, value, state) === 0) {
-						state[key].delete(value);
-						pruned = true;
-					}
-				});
-			});
-			if (pruned) {
-				history.replaceState(null, '', stateToURL(state));
-			}
-
-			pillButtons.forEach((btn) => {
-				var axis = btn.dataset.axis;
-				var value = btn.dataset.value;
-				var selected = state[axis].has(value);
-				var count = countFor(axis, value, state);
-				btn.setAttribute('aria-pressed', String(selected));
-				btn.disabled = count === 0 && !selected;
-				var countEl = btn.querySelector('.pill-count');
-				if (countEl) countEl.textContent = String(count);
-			});
-
+		function apply() {
+			const filters = chosen();
+			let shown = 0;
 			items.forEach((item) => {
-				item.classList.toggle('is-hidden', !matches(item, state));
+				const visible = matches(item, filters);
+				item.el.classList.toggle('is-hidden', !visible);
+				if (visible) shown++;
+			});
+			$('.shown').textContent = `${shown} of ${items.length} shown`;
+			$('.none').hidden = shown > 0;
+
+			boxes.forEach((box) => {
+				const axis = axisOf(box);
+				const count = items.filter((item) => item[axis].includes(box.value) && matches(item, filters, axis)).length;
+				box.parentElement!.querySelector('output')!.textContent = String(count);
+				box.disabled = !count && !box.checked;
+			});
+			all('[data-open]').forEach((head) => {
+				const n = filters[head.dataset.open as Axis].length;
+				const badge = head.querySelector('b')!;
+				badge.hidden = !n;
+				badge.textContent = String(n);
 			});
 
-			layoutMasonry();
+			const tags = boxes
+				.filter((box) => box.checked)
+				.map((box) => {
+					const name = box.nextElementSibling!.textContent!;
+					const tag = document.createElement('button');
+					tag.type = 'button';
+					tag.textContent = `${name} ×`;
+					tag.setAttribute('aria-label', `Remove ${name}`);
+					tag.addEventListener('click', () => {
+						box.checked = false;
+						changed();
+					});
+					return tag;
+				});
+			$('.chosen').replaceChildren(...tags);
+			$('.tags').hidden = !tags.length;
+			fitTags();
 		}
 
-		pillButtons.forEach((btn) => {
-			btn.addEventListener('click', () => {
-				var state = getStateFromURL();
-				var axis = btn.dataset.axis;
-				var value = btn.dataset.value;
-				if (state[axis].has(value)) {
-					state[axis].delete(value);
-				} else {
-					state[axis].add(value);
-				}
-				history.pushState(null, '', stateToURL(state));
-				render();
+		let dirty = false;
+
+		function toTop() {
+			const top = root!.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle($('.bar')).top) || 0);
+			if (scrollY > top) scrollTo({ top, behavior: 'instant' });
+		}
+
+		// A change of filter shows the top of the results. With a panel open the
+		// address waits until it closes, so Back stays on this page.
+		function changed() {
+			apply();
+			if (open) dirty = true;
+			else writeUrl();
+			toTop();
+		}
+
+		function readUrl() {
+			if (open) return;
+			const params = new URLSearchParams(location.search);
+			boxes.forEach((box) => {
+				box.checked = (params.get(axisOf(box))?.split(',') ?? []).includes(box.value);
+			});
+			apply();
+		}
+
+		let open: HTMLElement | null = null;
+
+		function shut() {
+			if (!open) return;
+			const head = $(`[data-open="${open.dataset.axis}"]`);
+			head.setAttribute('aria-expanded', 'false');
+			open.hidden = true;
+			open.style.translate = '';
+			open = null;
+			$('.shade').hidden = true;
+			document.documentElement.classList.remove('panel-open');
+			// Back returned to the address from before the panel opened.
+			writeUrl();
+			head.focus({ preventScroll: true });
+			// Going back restores the old scroll position; a new filter wins.
+			if (dirty) setTimeout(toTop, 60);
+			dirty = false;
+		}
+
+		function show(axis: string) {
+			const panel = $(`#panel-${axis}`);
+			const wasOpen = open;
+			if (wasOpen) {
+				wasOpen.hidden = true;
+				$(`[data-open="${wasOpen.dataset.axis}"]`).setAttribute('aria-expanded', 'false');
+			}
+			if (wasOpen === panel) return dismissOverlay();
+			open = panel;
+			panel.hidden = false;
+			panel.style.setProperty('--column', String(AXES.indexOf(axis as Axis)));
+			$(`[data-open="${axis}"]`).setAttribute('aria-expanded', 'true');
+			$('.shade').hidden = false;
+			document.documentElement.classList.add('panel-open');
+			if (!wasOpen) openOverlay(shut);
+		}
+
+		all('[data-open]').forEach((head) => head.addEventListener('click', () => show(head.dataset.open!)));
+		all('.done').forEach((b) => b.addEventListener('click', dismissOverlay));
+		$('.shade').addEventListener('click', dismissOverlay);
+		boxes.forEach((box) => box.addEventListener('change', changed));
+		all('.clear-group').forEach((b) =>
+			b.addEventListener('click', () => {
+				b.closest('.panel')!.querySelectorAll('input').forEach((box) => (box.checked = false));
+				changed();
+			}),
+		);
+		$('.clear').addEventListener('click', () => {
+			boxes.forEach((box) => (box.checked = false));
+			expanded = false;
+			changed();
+		});
+		$('.more').addEventListener('click', () => {
+			expanded = !expanded;
+			fitTags();
+		});
+
+		// Swipe a panel down by its heading to close it.
+		all('.panel-head').forEach((head) => {
+			let start = 0;
+			let moved = 0;
+			head.addEventListener('touchstart', (e) => ((start = e.touches[0].clientY), (moved = 0)), { passive: true });
+			head.addEventListener(
+				'touchmove',
+				(e) => {
+					moved = Math.max(0, e.touches[0].clientY - start);
+					head.parentElement!.style.translate = `0 ${moved}px`;
+				},
+				{ passive: true },
+			);
+			head.addEventListener('touchend', () => {
+				if (moved > 60) dismissOverlay();
+				else head.parentElement!.style.translate = '';
 			});
 		});
 
-		window.addEventListener('popstate', render);
+		all('[data-size]').forEach((button) =>
+			button.addEventListener('click', () => {
+				const size = button.dataset.size!;
+				root.classList.remove('medium', 'small');
+				if (size) root.classList.add(size);
+				all('[data-size]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+			}),
+		);
 
-		var resizeTimer;
-		function onResize() {
-			clearTimeout(resizeTimer);
-			resizeTimer = setTimeout(layoutMasonry, 150);
-		}
-		window.addEventListener('resize', onResize);
-
-		window.__drawingsFilterCleanup = () => {
-			window.removeEventListener('popstate', render);
-			window.removeEventListener('resize', onResize);
-			clearTimeout(resizeTimer);
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape' && open) dismissOverlay();
+		};
+		document.addEventListener('keydown', onKey);
+		window.addEventListener('popstate', readUrl);
+		window.addEventListener('resize', fitTags);
+		window.__drawingsCleanup = () => {
+			document.removeEventListener('keydown', onKey);
+			window.removeEventListener('popstate', readUrl);
+			window.removeEventListener('resize', fitTags);
+			document.documentElement.classList.remove('panel-open');
 		};
 
-		render();
+		readUrl();
 	}
 
-	initDrawingsFilter();
-	document.addEventListener('astro:after-swap', initDrawingsFilter);
+	document.addEventListener('astro:page-load', init);
 </script>
 
 <style>
-	.drawings-page {
-		padding-block: var(--space-5);
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	.eyebrow {
-		font-size: var(--step--1);
-		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-2);
-	}
-
-	h1 {
-		font-size: var(--step-4);
-		font-weight: 500;
-		letter-spacing: -0.02em;
-		line-height: 1.05;
-	}
-
-	.filter-bar {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.filter-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-	}
-
-	.filter-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4em;
-		min-height: 44px;
-		padding-inline: var(--space-2);
-		border: 1px solid var(--color-border);
-		border-radius: 999px;
+	button {
+		border: 0;
 		background: none;
-		font-size: var(--step--1);
-		font-weight: 500;
-		color: var(--color-text);
-		cursor: pointer;
-		transition:
-			border-color 0.15s ease,
-			color 0.15s ease,
-			opacity 0.15s ease;
-	}
-
-	.filter-pill:hover:not(:disabled),
-	.filter-pill:focus-visible {
-		border-color: var(--color-accent);
-		color: var(--color-accent);
-	}
-
-	.filter-pill[aria-pressed='true'] {
-		border-color: var(--color-accent);
-		background: var(--color-accent);
-		color: var(--color-bg);
-	}
-
-	.filter-pill[aria-pressed='true']:hover,
-	.filter-pill[aria-pressed='true']:focus-visible {
-		color: var(--color-bg);
-		opacity: 0.85;
-	}
-
-	.filter-pill:disabled {
-		opacity: 0.35;
-		cursor: not-allowed;
-	}
-
-	.pill-count {
-		font-variant-numeric: tabular-nums;
-		color: var(--color-text-muted);
-	}
-
-	.filter-pill[aria-pressed='true'] .pill-count {
 		color: inherit;
+		font: inherit;
+		cursor: pointer;
 	}
 
-	.drawing-list {
-		position: relative;
+	.bar {
+		position: sticky;
+		top: var(--bar);
+		z-index: 4;
+		background: #fff;
+		border-bottom: var(--rule-ink);
+	}
+
+	.heads {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+	}
+
+	.heads button {
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 52px;
+		font-weight: 600;
 	}
 
-	.drawing-list.masonry-active {
-		display: block;
+	@media (max-width: 440px) {
+		.heads button {
+			gap: 6px;
+			font-size: 16px;
+		}
 	}
 
-	.drawing-item.is-hidden {
+	.heads button + button {
+		border-left: var(--rule-ink);
+	}
+
+	.heads button[aria-expanded='true'] {
+		background: var(--ink);
+		color: #fff;
+	}
+
+	.heads b {
+		min-width: 22px;
+		padding: 0 6px;
+		background: var(--ink);
+		color: #fff;
+		font: 400 15px/22px var(--mono);
+	}
+
+	.heads [aria-expanded='true'] b {
+		background: #fff;
+		color: var(--ink);
+	}
+
+	.heads i {
+		width: 9px;
+		height: 9px;
+		border: solid currentColor;
+		border-width: 0 2px 2px 0;
+		rotate: 45deg;
+		translate: 0 -2px;
+	}
+
+	.tags {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 6px var(--m);
+		border-top: var(--rule-ink);
+	}
+
+	.tags[hidden] {
 		display: none;
 	}
 
-	.caption {
-		font-size: var(--step--1);
-		color: var(--color-text-muted);
-		margin-top: var(--space-1);
+	.chosen {
+		display: flex;
+		flex: 1;
+		gap: 8px;
+		overflow: hidden;
 	}
 
-	.caption a {
-		color: inherit;
+	.expanded .chosen {
+		flex-wrap: wrap;
 	}
 
-	.caption a:hover,
-	.caption a:focus-visible {
-		color: var(--color-accent);
+	.tags :global(button) {
+		flex: none;
+		min-height: 44px;
+		border: var(--rule-ink);
+		padding: 0 10px;
+		background: none;
+		color: var(--ink);
+		font: 600 15px var(--sans);
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.tags :global(button[hidden]) {
+		display: none;
+	}
+
+	.tags .clear {
+		margin-left: auto;
+		border: 0;
+		padding-inline: 0;
+		text-decoration: underline;
+	}
+
+	.shade {
+		position: fixed;
+		inset: 0;
+		z-index: 3;
+		background: rgb(0 0 0 / 0.4);
+	}
+
+	.shade[hidden] {
+		display: none;
+	}
+
+	.panel {
+		position: fixed;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		max-height: 75svh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		background: #fff;
+		border-top: var(--rule-ink);
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.panel-head {
+		position: sticky;
+		top: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 4px var(--m);
+		background: #fff;
+		border-bottom: var(--rule-ink);
+		touch-action: none;
+	}
+
+	.panel-head button {
+		min-height: 48px;
+		padding: 0 0 0 20px;
+		font-weight: 600;
+		text-decoration: underline;
+	}
+
+	label {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-height: 48px;
+		padding: 0 var(--m);
+		cursor: pointer;
+	}
+
+	label span {
+		flex: 1;
+	}
+
+	label:has(:disabled) {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	input {
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		accent-color: var(--ink);
+	}
+
+	output {
+		font: 400 15px var(--mono);
+	}
+
+	.size {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 8px var(--m);
+		border-bottom: var(--rule-ink);
+	}
+
+	.shown {
+		font: 400 15px var(--mono);
+	}
+
+	.size div {
+		display: flex;
+		border: var(--rule-ink);
+	}
+
+	.size button {
+		min-height: 44px;
+		padding: 0 9px;
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	.size button + button {
+		border-left: var(--rule-ink);
+	}
+
+	.size button[aria-pressed='true'] {
+		background: var(--ink);
+		color: #fff;
+	}
+
+	.list {
+		min-height: 60vh;
+	}
+
+	.list :global(.drawing-item.is-hidden) {
+		display: none;
+	}
+
+	.none {
+		padding: 32px var(--m);
+	}
+
+	/* Medium and small are square tiles; the caption is in the viewer. */
+	:is(.medium, .small) .list :global(.rows) {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.small .list :global(.rows) {
+		grid-template-columns: repeat(3, 1fr);
+	}
+
+	:is(.medium, .small) .list :global(figcaption) {
+		display: none;
+	}
+
+	:is(.medium, .small) .list :global(.scroll) {
+		overflow: hidden;
+	}
+
+	:is(.medium, .small) .list :global(button) {
+		width: 100%;
+		aspect-ratio: 1;
+		padding: 8px;
+	}
+
+	:is(.medium, .small) .list :global(img) {
+		width: 100%;
+		height: 100%;
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+	}
+
+	@media (min-width: 1200px) {
+		.panel {
+			position: absolute;
+			top: 52px;
+			right: auto;
+			bottom: auto;
+			left: calc(var(--column, 0) * 100% / 3);
+			width: calc(100% / 3);
+			max-height: 70vh;
+			border: var(--rule-ink);
+		}
+
+		.shade {
+			background: none;
+		}
+
+		.medium .list :global(.rows) {
+			grid-template-columns: repeat(4, 1fr);
+		}
+
+		.small .list :global(.rows) {
+			grid-template-columns: repeat(6, 1fr);
+		}
+	}
+</style>
+
+<style is:global>
+	.panel-open {
+		overflow: hidden;
 	}
 </style>

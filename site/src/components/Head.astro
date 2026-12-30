@@ -60,4 +60,18 @@ const personSchema = {
 
 <script type="application/ld+json" set:html={jsonLd(personSchema)} is:inline />
 
+<script is:inline>
+	// Back closes an open viewer or panel (lib/overlay.ts). Before the router,
+	// so the router never hears of it.
+	if (!window.__overlays) {
+		window.__overlays = [];
+		addEventListener('popstate', (event) => {
+			const close = window.__overlays.pop();
+			if (!close) return;
+			event.stopImmediatePropagation();
+			close();
+		});
+		document.addEventListener('astro:before-swap', () => (window.__overlays.length = 0));
+	}
+</script>
 <ClientRouter />

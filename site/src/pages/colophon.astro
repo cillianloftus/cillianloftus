@@ -1,214 +1,118 @@
 ---
-import Base from '../layouts/Base.astro';
+import Sheet from '../layouts/Sheet.astro';
+import { AREAS } from '../lib/design';
 
 const stack = [
-	{
-		name: 'Astro',
-		description:
-			"Renders everything to plain HTML at build time. No JavaScript ships unless a page actually needs it: the filter, the masonry grid, the lightbox are all plain script, not a framework.",
-	},
-	{
-		name: 'TypeScript',
-		description: "For the Sanity queries and anything else that touches data. The page templates themselves are mostly markup.",
-	},
-	{
-		name: 'Sanity',
-		description:
-			'Where the content actually lives: projects, drawings, writing, all as structured fields. The site pulls it in at build time with GROQ.',
-	},
-	{
-		name: 'CSS',
-		description: "Hand-written, no framework. Shared set of colour and spacing variables, kept consistent across every page.",
-	},
-	{
-		name: 'Cloudflare',
-		description:
-			"Static hosting for almost everything. One exception: the password-gated project pages run through a small Worker script that checks the password and signs you a session cookie.",
-	},
-	{
-		name: 'GitHub Actions',
-		description: 'Rebuilds and redeploys the site automatically whenever something is published. Can also be triggered by hand.'
-	},
-	{
-		name: 'Pagefind',
-		description: 'Builds the search index from the finished pages at build time. No server, just a static index the browser searches directly.'
-	},
-	{
-		name: 'IBM Plex Sans',
-		description: "The only typeface on the site, self-hosted.",
-	},
+	['Astro', 'Renders everything to plain HTML at build time. No JavaScript ships unless a page actually needs it.'],
+	['TypeScript', 'For the Sanity queries and anything else that touches data. The page templates themselves are mostly markup.'],
+	['Sanity', 'Where the content actually lives: projects, drawings, writing, all as structured fields. The site pulls it in at build time with GROQ.'],
+	['CSS', 'Hand-written, no framework. Shared set of colour and spacing variables, kept consistent across every page.'],
+	['Cloudflare', 'Static hosting for almost everything. One exception: the password-gated project pages run through a small Worker script that checks the password and signs you a session cookie.'],
+	['GitHub Actions', 'Rebuilds and redeploys the site automatically whenever something is published. Can also be triggered by hand.'],
+	['IBM Plex', 'Plex Sans for reading and Plex Mono for facts. Self-hosted.'],
 ];
-
-const notes = [
-	{
-		heading: 'Mobile first',
-		body: "Built for a phone screen first, then widened. Type sizes scale with clamp() instead of jumping at fixed breakpoints, and anything tappable is at least 44px.",
-	},
-	{
-		heading: 'Dark mode',
-		body: "Matches your system setting by default. There's a manual toggle too, and it remembers what you picked.",
-	},
-	{
-		heading: 'View transitions',
-		body: "Pages morph into each other on navigation instead of hard-reloading.",
-	},
-];
+const hex: Record<string, string> = { terra: '#a8402f', ochre: '#e3b066', blue: '#0e455f', white: '#ffffff', sky: '#bccfd8' };
 ---
 
-<Base
+<Sheet
 	title="Colophon · Cillian Loftus"
 	description="What this site is built with, and why."
+	name="How it was made"
 >
-	<section class="colophon" data-pagefind-body>
-		<header>
-			<p class="eyebrow">Colophon</p>
-			<h1 data-pagefind-meta="title">How this site was built.</h1>
-			<p class="lede">
-				I wanted this site to prove I can build things, not just design them. Below is what it's
-				actually made of.
-			</p>
+	<div class="doc">
+		<header class="doc-head">
+			<h1 class="title">How it was made</h1>
+			<p>I wanted this site to prove I can build things, not just design them. Below is what it’s actually made of.</p>
 		</header>
-
-		<section aria-labelledby="stack-heading">
+		<section class="band" style="--c:var(--ink)">
 			<h2 id="stack-heading">Stack</h2>
-			<dl class="stack-list">
+			<dl class="stack">
 				{
-					stack.map((item) => (
-						<div class="stack-item">
-							<dt>{item.name}</dt>
-							<dd>{item.description}</dd>
+					stack.map(([name, what]) => (
+						<div>
+							<dt>{name}</dt>
+							<dd>{what}</dd>
 						</div>
 					))
 				}
 			</dl>
 		</section>
-
-		<section aria-labelledby="notes-heading">
-			<h2 id="notes-heading">Notes</h2>
-			<ul class="notes-list">
+		<section class="band" style="--c:var(--terra)">
+			<h2>Colours</h2>
+			<p>One colour for each kind of work, on white, with near-black text.</p>
+			<ul class="swatches">
 				{
-					notes.map((note) => (
-						<li>
-							<h3>{note.heading}</h3>
-							<p>{note.body}</p>
+					AREAS.map((area) => (
+						<li class={area.colour}>
+							<b>{area.label}</b>
+							<span>{hex[area.colour]}</span>
 						</li>
 					))
 				}
 			</ul>
 		</section>
-
-		<p class="source-link">
-			<a href="https://github.com/cillianloftus/cillianloftus">View the source code on GitHub</a>
-		</p>
-	</section>
-</Base>
+		<section class="band" style="--c:var(--blue)">
+			<h2 id="notes-heading">Notes</h2>
+			<h3>Mobile first</h3>
+			<p>Built for a phone screen first, then widened. Anything tappable is at least 44px.</p>
+		</section>
+	</div>
+</Sheet>
 
 <style>
-	.colophon {
-		padding-block: var(--space-5);
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
+	.doc-head {
+		border-bottom: var(--rule-ink);
 	}
 
-	.colophon > header + section,
-	.colophon > section + section {
-		border-top: 1px solid var(--color-border);
-		padding-top: var(--space-4);
+	.stack div {
+		padding: 14px 0 16px;
+		border-top: var(--rule-ink);
 	}
 
-	.eyebrow {
-		font-size: var(--step--1);
-		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-2);
-	}
-
-	h1 {
-		font-size: var(--step-4);
-		font-weight: 500;
-		letter-spacing: -0.02em;
-		line-height: 1.05;
-		margin-bottom: var(--space-3);
-	}
-
-	.lede {
-		font-size: var(--step-1);
-		color: var(--color-text-muted);
-	}
-
-	h2 {
-		font-size: var(--step--1);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		margin-bottom: var(--space-3);
-	}
-
-	.stack-list {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-
-	.stack-item dt {
+	dt {
+		font-size: 19px;
 		font-weight: 600;
-		margin-bottom: 0.3em;
 	}
 
-	.stack-item dd {
-		margin: 0;
-		color: var(--color-text-muted);
-		font-size: var(--step-0);
+	dd {
+		max-width: 34em;
+		margin-top: 4px;
+		font-size: 17px;
+		line-height: 1.5;
 	}
 
-	.notes-list {
+	.swatches {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		margin-top: 18px;
+		border: var(--rule-ink);
+		list-style: none;
+	}
+
+	.swatches li {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-3);
+		gap: 4px;
+		padding: 16px 16px 44px;
 	}
 
-	.notes-list h3 {
-		font-size: var(--step-0);
-		font-weight: 600;
-		margin-bottom: 0.3em;
+	.swatches .white {
+		border-left: var(--rule-ink);
 	}
 
-	.notes-list p {
-		color: var(--color-text-muted);
+	span {
+		font: 400 15px var(--mono);
 	}
 
-	.source-link {
-		padding-top: var(--space-3);
-		border-top: 1px solid var(--color-border);
-	}
+	@media (min-width: 1200px) {
+		.stack {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			column-gap: var(--m);
+		}
 
-	.source-link a {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		text-decoration: none;
-		font-weight: 500;
-		color: var(--color-text);
-		transition: color 0.15s ease;
-	}
-
-	.source-link a::after {
-		content: '→';
-		margin-left: 0.4em;
-		transition: transform 0.2s ease;
-	}
-
-	.source-link a:hover,
-	.source-link a:focus-visible {
-		color: var(--color-accent);
-	}
-
-	.source-link a:hover::after,
-	.source-link a:focus-visible::after {
-		transform: translateX(0.25em);
+		.swatches {
+			grid-template-columns: repeat(4, 1fr);
+		}
 	}
 </style>

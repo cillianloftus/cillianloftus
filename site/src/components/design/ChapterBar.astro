@@ -1,0 +1,56 @@
+---
+/** The dissertation's chapters, kept in reach while reading. */
+import type { Chapter } from '../../lib/writing';
+
+const { chapters } = Astro.props as { chapters: Chapter[] };
+---
+
+<nav class="chapters blue" aria-label="Chapters" data-area="writing">
+	{
+		chapters.map((chapter) => (
+			<a href={`#${chapter.id}`}>
+				{chapter.number && <b>{chapter.number}</b>}
+				{chapter.text}
+			</a>
+		))
+	}
+</nav>
+
+<style>
+	.chapters {
+		position: sticky;
+		top: var(--bar);
+		z-index: 4;
+		display: flex;
+		overflow-x: auto;
+		scrollbar-width: none;
+		border-top: var(--rule);
+	}
+
+	a {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 8px;
+		min-height: 46px;
+		padding: 0 16px;
+		font-size: 15px;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	a + a {
+		border-left: var(--rule);
+	}
+
+	a:first-child {
+		padding-left: var(--m);
+	}
+
+	@media (min-width: 1200px) {
+		a {
+			flex: 1 0 auto;
+			min-height: 52px;
+		}
+	}
+</style>

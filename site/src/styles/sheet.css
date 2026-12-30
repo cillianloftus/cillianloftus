@@ -311,3 +311,129 @@
 		padding-inline: 20px 12px;
 	}
 }
+
+.sheet button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.sheet .band button {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+}
+
+/* The church's line drawing has a wide margin of its own. */
+.sheet .band img[src*='ch1.'] {
+	scale: 1.45;
+}
+.sheet .band {
+	overflow: hidden;
+}
+
+.sheet .trio {
+	display: grid;
+	flex: 1 1 0;
+	grid-template: minmax(0, 1fr) / repeat(3, 1fr);
+	min-height: 190px;
+	border-top: var(--rule);
+}
+
+.sheet .trio > * {
+	position: relative;
+	display: block;
+}
+
+.sheet .trio > * + * {
+	border-left: var(--rule);
+}
+
+.sheet .trio img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* A sheet with no photo. */
+.sheet.wide .band {
+	min-height: 240px;
+}
+
+.sheet .facts.below {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	border-top: var(--rule);
+}
+
+.sheet .facts.below div {
+	padding: 9px var(--m) 11px;
+}
+
+.sheet .facts.below div:nth-child(even) {
+	border-left: var(--rule);
+}
+
+.sheet .facts.below div:nth-child(n + 3) {
+	border-top: var(--rule);
+}
+
+.sheet .actions .go.down::after {
+	rotate: 90deg;
+}
+
+@media (min-width: 1200px) {
+	.sheet .trio {
+		grid-row: 3;
+		grid-column: 2;
+		min-height: 0;
+		margin-top: 28px;
+		border-top: 0;
+	}
+
+	.sheet.wide {
+		--h: 560px;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.sheet.wide .head {
+		grid-column: 2;
+	}
+
+	.sheet.wide .band,
+	.sheet.wide .toc {
+		grid-row: 1 / -1;
+		grid-column: 1;
+		min-height: 0;
+		border-top: 0;
+		border-right: var(--rule);
+	}
+
+	.sheet.wide .text {
+		grid-row: 3;
+		align-self: end;
+		padding-bottom: 22px;
+	}
+
+	.sheet .pic:is(button) {
+		display: block;
+		width: 100%;
+	}
+}
+
+/* In a run of sheets every second one is a shade deeper, with a broken white
+   line between, so it's plain where one work ends. */
+.run > .sheet + .sheet {
+	border-top: 2px dotted #fff;
+}
+.run > .sheet.terra:nth-child(even) {
+	background: var(--terra-deep);
+}
+.run > .sheet.blue:nth-child(even) {
+	background: var(--blue-deep);
+}

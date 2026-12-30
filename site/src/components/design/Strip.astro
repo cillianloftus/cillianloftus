@@ -6,12 +6,13 @@ import { AREAS, type Area } from '../../lib/design';
 import { getSiteInfo } from '../../lib/settings';
 
 export interface Props {
-	area: Area;
+	area?: Area;
+	name?: string;
 	home?: boolean;
 }
 
-const { area, home = false } = Astro.props;
-const start = AREAS.find((a) => a.id === area)!;
+const { area, name, home = false } = Astro.props;
+const start = AREAS.find((a) => a.id === area) ?? { colour: 'white', label: name ?? '' };
 const { socialLinks } = await getSiteInfo();
 const icons = ['email', 'linkedin', 'github', 'instagram', 'pinterest'] as const;
 const links = [

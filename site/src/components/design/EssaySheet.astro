@@ -3,36 +3,31 @@
  * it came from. */
 import Sheet from './Sheet.astro';
 import Icon from './Icon.astro';
-import { urlFor } from '../../lib/sanity';
+import { imageAttrs, viewerAttrs } from '../../lib/images';
+import { paragraphs, readingMinutes, shortAward } from '../../lib/writing';
 import type { WritingEntry } from '../../lib/types';
 
 interface Props {
 	essay: WritingEntry;
 	dissertation?: WritingEntry;
+	/** The sheet heads the essay's own page. */
+	own?: boolean;
 }
 
-const { essay, dissertation } = Astro.props;
+const { essay, dissertation, own = false } = Astro.props;
 const href = `/writing/${essay.slug}`;
 const cover = dissertation?.relatedDrawings?.[0] ?? essay.relatedDrawings?.[0];
-const widths = [400, 600, 900, 1200, 1600];
-
-const text = (essay.body ?? [])
-	.filter((block) => block._type === 'block')
-	.map((block) => (block as { children: { text: string }[] }).children.map((c) => c.text).join(''));
-// About 230 words a minute.
-const minutes = Math.max(1, Math.round(text.join(' ').split(/\s+/).length / 230));
+const Heading = own ? 'h1' : 'h2';
+const Picture = own ? 'button' : 'a';
 // The essay's own first three sentences, shown on computers.
-const opening = text[0]?.match(/[^.!?]+[.!?]+/g)?.slice(0, 3).join('').trim();
-// "SAUL Dissertation Prize, 2026 - Joint Winner" reads as the prize alone.
-const awards = [...(essay.awards ?? []), ...(dissertation?.awards ?? [])].map((award) =>
-	award.replace(/,?\s+20\d\d\b.*$/, ''),
-);
+const opening = own ? undefined : paragraphs(essay)[0]?.match(/[^.!?]+[.!?]+/g)?.slice(0, 3).join('').trim();
+const awards = [...(essay.awards ?? []), ...(dissertation?.awards ?? [])].map(shortAward);
 ---
 
 <Sheet colour="blue" area="writing">
 	<div class="head">
 		<p class="kicker">Writing</p>
-		<h2 class="title"><a href={href}>{essay.title}</a></h2>
+		<Heading class="title">{own ? essay.title : <a href={href}>{essay.title}</a>}</Heading>
 		{essay.summary && <p class="sub">{essay.summary}</p>}
 		{
 			awards.map((award) => (
@@ -46,18 +41,18 @@ const awards = [...(essay.awards ?? []), ...(dissertation?.awards ?? [])].map((a
 	<div class="row">
 		{
 			cover && (
-				<a class="pic" href={href} tabindex="-1" aria-hidden="true">
+				<Picture
+					class="pic"
+					{...(own ? { type: 'button', ...viewerAttrs(cover) } : { href, tabindex: -1, 'aria-hidden': 'true' })}
+				>
 					<img
-						src={urlFor(cover.image).width(900).auto('format').url()}
-						srcset={widths.map((w) => `${urlFor(cover.image).width(w).auto('format').url()} ${w}w`).join(', ')}
+						{...imageAttrs(cover.image, 900)}
 						sizes="(min-width: 1200px) 510px, 62vw"
-						width="900"
-						height={Math.round(900 / cover.image.aspectRatio)}
-						alt=""
+						alt={own ? cover.alt || cover.caption : ''}
 						fetchpriority="high"
 						decoding="async"
 					/>
-				</a>
+				</Picture>
 			)
 		}
 		<div class="info">
@@ -68,7 +63,7 @@ const awards = [...(essay.awards ?? []), ...(dissertation?.awards ?? [])].map((a
 				</div>
 				<div>
 					<dt>Length</dt>
-					<dd>{minutes} minutes</dd>
+					<dd>{readingMinutes(essay)} minutes</dd>
 				</div>
 				<div>
 					<dt>Year</dt>
@@ -76,7 +71,7 @@ const awards = [...(essay.awards ?? []), ...(dissertation?.awards ?? [])].map((a
 				</div>
 			</dl>
 			<div class="actions">
-				<a class="go" href={href}>Read the essay</a>
+				{!own && <a class="go" href={href}>Read the essay</a>}
 				{dissertation && <a class="go" href={`/writing/${dissertation.slug}`}>Read the dissertation</a>}
 			</div>
 		</div>

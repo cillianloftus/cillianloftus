@@ -1,5 +1,4 @@
-/* The redesign's tokens and shared pieces. Imported by layouts/Sheet.astro
-   only, so pages still on Base.astro keep global.css untouched.
+/* The tokens and shared pieces of the site, imported by layouts/Sheet.astro.
 
    The layout is a drawing sheet: coloured areas say what kind of work you are
    looking at, lines only divide the inside of a sheet (in its own text
@@ -13,6 +12,8 @@
 	--blue: #0e455f;
 	--blue-deep: #0a3649;
 	--ink: #12181c;
+	--sky: #bccfd8;
+	--tint: #ebf2f5;
 
 	--sans: 'IBM Plex Sans', system-ui, sans-serif;
 	--mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -26,7 +27,7 @@
 	--rule-ink: 1.5px solid var(--ink);
 	--arrow: polygon(0 42%, 80% 42%, 58% 8%, 70% 0, 100% 50%, 70% 100%, 58% 92%, 80% 58%, 0 58%);
 
-	/* Lightbox.astro still reads these from global.css's scale. */
+	/* Spacing and small type used by Lightbox.astro. */
 	--space-1: 0.5rem;
 	--space-2: 1rem;
 	--space-3: 1.5rem;
@@ -106,6 +107,10 @@ img {
 .blue {
 	background: var(--blue);
 	color: #fff;
+}
+.sky {
+	background: var(--sky);
+	color: var(--ink);
 }
 .white {
 	background: #fff;
@@ -229,5 +234,134 @@ img {
 @media (min-width: 1200px) and (max-width: 1359px) {
 	:root {
 		--m: 20px;
+	}
+}
+
+/* White pages: CV and How it was made. A colour band runs down the left of
+   each section. */
+.doc-head {
+	padding: 34px var(--m) 30px;
+}
+.doc-head p {
+	max-width: 30em;
+	margin-top: 12px;
+	font-size: 19px;
+}
+.contact {
+	list-style: none;
+	margin-top: 18px;
+	font-size: 16px;
+}
+.contact li {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 32px;
+}
+.doc > .go {
+	border-top: var(--rule-ink);
+}
+.doc .band {
+	padding: 30px calc(var(--m) + 14px) 34px calc(var(--m) - 6px);
+	border-left: 6px solid var(--c);
+	border-bottom: var(--rule-ink);
+}
+.doc .band h2 {
+	margin-bottom: 18px;
+	font-size: 26px;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+.doc .band h2.second {
+	margin-top: 34px;
+}
+.doc h3 {
+	font-size: 19px;
+	font-weight: 600;
+	line-height: 1.25;
+}
+.doc .meta {
+	margin-top: 4px;
+	font: 400 15px/1.45 var(--mono);
+}
+.doc .band p:not(.meta) {
+	max-width: 34em;
+	margin-top: 6px;
+	font-size: 17px;
+	line-height: 1.5;
+}
+.entries {
+	list-style: none;
+}
+.entries > li + li {
+	margin-top: 26px;
+	padding-top: 24px;
+	border-top: 2px dotted var(--ink);
+}
+.bullets {
+	margin-top: 12px;
+	padding-left: 1.1em;
+	font-size: 17px;
+	line-height: 1.5;
+	list-style: disc !important;
+}
+.bullets li + li {
+	margin-top: 8px;
+}
+.prize {
+	display: flex;
+	gap: 12px;
+	margin-top: 18px;
+}
+.prize svg {
+	flex: none;
+	margin-top: 2px;
+}
+.levels {
+	margin: 8px 0 22px;
+}
+.levels div {
+	display: grid;
+	grid-template-columns: 11.5em 1fr;
+	gap: 10px;
+	padding: 7px 0;
+	border-top: var(--rule-ink);
+	font-size: 17px;
+}
+.levels div:not(:has(dt)) {
+	grid-template-columns: 1fr;
+}
+.levels dt {
+	align-self: center;
+	font: 400 15px var(--mono);
+}
+@media (max-width: 420px) {
+	.levels div {
+		grid-template-columns: 9em 1fr;
+	}
+}
+@media (min-width: 1200px) {
+	.doc-head {
+		padding: 48px var(--m) 40px;
+	}
+	.doc-head .title {
+		font-size: 44px;
+	}
+	.doc .band {
+		padding-right: calc(var(--m) + 20px);
+	}
+	.columns {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+	.columns > div {
+		display: flex;
+		flex-direction: column;
+	}
+	.columns > div + div {
+		border-left: var(--rule-ink);
+	}
+	.columns > div > :last-child {
+		flex: 1;
 	}
 }

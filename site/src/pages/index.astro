@@ -5,19 +5,16 @@ import ProjectSheet from '../components/design/ProjectSheet.astro';
 import StudioSection from '../components/design/StudioSection.astro';
 import LeadDrawing from '../components/design/LeadDrawing.astro';
 import Lightbox from '../components/Lightbox.astro';
-import { getDrawings, getProjects, getWritingEntries, sanityConfigured } from '../lib/sanity';
+import { getContent } from '../lib/content';
 
-const [projects, writing, standalone] = sanityConfigured
-	? await Promise.all([getProjects(), getWritingEntries(), getDrawings()])
-	: [[], [], []];
+const { projects, writing, drawings } = await getContent();
 
 const essay = writing.find((entry) => entry.category === 'article' && entry.featured);
 const dissertation = writing.find((entry) => entry.slug === essay?.relatedWriting?.slug);
 const laneway = projects.find((p) => p.slug === 'laneway-healthcare-centre');
 const church = projects.find((p) => p.slug === 'christ-church');
-const totalDrawings = projects.reduce((n, p) => n + (p.drawings?.length ?? 0), 0) + standalone.length;
+const totalDrawings = drawings.length;
 
-const counts = { projects: projects.length, studio: 1, writing: writing.length, drawings: totalDrawings };
 const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 ---
 
@@ -25,7 +22,6 @@ const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 	title="Cillian Loftus"
 	description="Portfolio, CV, drawings and writing of Cillian Loftus, an architecture student at the University of Limerick."
 	area="writing"
-	counts={counts}
 	home
 >
 	{
@@ -41,16 +37,7 @@ const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 	{
 		laneway && (
 			<>
-				<ProjectSheet
-					project={laneway}
-					summary="A mobility recovery centre built out of a failing laneway block, with a cloister that opens onto the lane."
-					lineDrawing={{
-						src: '/home/laneway-lines.webp',
-						width: 1100,
-						height: 655,
-						alt: 'Axonometric of the laneway block, the derelict buildings picked out in white.',
-					}}
-				/>
+				<ProjectSheet project={laneway} />
 				<p class="all terra" data-area="projects">
 					<a class="go" href="/portfolio">All {words[projects.length] ?? projects.length} projects</a>
 				</p>

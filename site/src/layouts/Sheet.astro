@@ -6,6 +6,7 @@ import Intro from '../components/design/Intro.astro';
 import Strip from '../components/design/Strip.astro';
 import Footer from '../components/design/Footer.astro';
 import type { Area } from '../lib/design';
+import { getContent } from '../lib/content';
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-sans/700.css';
@@ -14,14 +15,15 @@ import '../styles/design.css';
 
 interface Props extends HeadProps {
 	/** The section the sticky header starts on. */
-	area: Area;
-	/** Entry counts for the coloured list. */
-	counts: Partial<Record<Area, number>>;
+	area?: Area;
+	/** A page outside the sections (CV, say): a white header with this name. */
+	name?: string;
 	home?: boolean;
 	current?: Area;
 }
 
-const { area, counts, home = false, current, ...head } = Astro.props;
+const { area, name, home = false, current = home ? undefined : area, ...head } = Astro.props;
+const { counts } = await getContent();
 ---
 
 <html lang="en">
@@ -33,7 +35,7 @@ const { area, counts, home = false, current, ...head } = Astro.props;
 		<div class="frame">
 			<Intro home={home} current={current} counts={counts} />
 			<div class="page">
-				<Strip area={area} home={home} />
+				<Strip area={area} name={name} home={home} />
 				<main id="main">
 					<slot />
 				</main>

@@ -10,12 +10,14 @@ interface Props {
 	area: Area;
 	/** Aim to fill one phone screen. */
 	tall?: boolean;
+	/** No photo: on a computer the drawing or contents takes the left half. */
+	wide?: boolean;
 }
 
-const { colour, area, tall = false } = Astro.props;
+const { colour, area, tall = false, wide = false } = Astro.props;
 ---
 
-<section class:list={['sheet', colour, { tall }]} data-area={area}>
+<section class:list={['sheet', colour, { tall, wide }]} data-area={area}>
 	<slot />
 </section>
 

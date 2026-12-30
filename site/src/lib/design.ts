@@ -13,7 +13,7 @@ export const AREAS: { id: Area; label: string; colour: string; href: string }[] 
 	{ id: 'studio', label: 'Studio Loftus', colour: 'ochre', href: '/#studio-loftus' },
 	{ id: 'writing', label: 'Writing', colour: 'blue', href: '/writing' },
 	{ id: 'drawings', label: 'Drawings', colour: 'white', href: '/drawings' },
-	...(PHOTOS ? [{ id: 'photos' as const, label: 'Photos', colour: 'white', href: '/photography' }] : []),
+	...(PHOTOS ? [{ id: 'photos' as const, label: 'Photos', colour: 'sky', href: '/photography' }] : []),
 ];
 
 /** Links to the Studio Loftus section until studio.cillianloftus.com exists. */

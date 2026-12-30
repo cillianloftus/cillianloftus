@@ -1,0 +1,235 @@
+---
+/** A piece of writing's body, set for reading on a pale tint: prose, the
+ * author's own drawings, other people's images with their credit, then the
+ * references and bibliography. */
+import type { PortableTextBlock } from '@portabletext/types';
+import { portableTextToHtml } from '../../lib/sanity';
+import { imageAttrs, viewerAttrs } from '../../lib/images';
+import { slugify } from '../../lib/writing';
+import type { CitedImageBlock, Drawing, FigureReferenceBlock, WritingEntry, WritingReference } from '../../lib/types';
+
+interface Props {
+	entry: WritingEntry;
+	/** A drawing shown before the text begins. */
+	lead?: Drawing;
+}
+
+const { entry, lead } = Astro.props;
+
+// Prose is batched into runs so that list items end up in one list.
+type Chunk =
+	| { kind: 'html'; html: string }
+	| { kind: 'figure'; drawing: Drawing }
+	| { kind: 'cited'; cited: WritingReference }
+	| { kind: 'heading'; text: string; id: string };
+
+const chunks: Chunk[] = [];
+let buffer: PortableTextBlock[] = [];
+const flush = () => {
+	if (buffer.length) chunks.push({ kind: 'html', html: portableTextToHtml(buffer) });
+	buffer = [];
+};
+for (const block of (entry.body ?? []) as (PortableTextBlock | FigureReferenceBlock | CitedImageBlock)[]) {
+	if (block._type === 'figureReference') {
+		flush();
+		chunks.push({ kind: 'figure', drawing: (block as FigureReferenceBlock).drawing });
+	} else if (block._type === 'citedImage') {
+		flush();
+		chunks.push({ kind: 'cited', cited: block as CitedImageBlock });
+	} else if ((block as PortableTextBlock).style === 'h2') {
+		flush();
+		const text = ((block as PortableTextBlock).children ?? [])
+			.map((child) => ('text' in child ? String(child.text) : ''))
+			.join('');
+		chunks.push({ kind: 'heading', text, id: slugify(text) });
+	} else {
+		buffer.push(block as PortableTextBlock);
+	}
+}
+flush();
+
+const sizes = '(min-width: 1200px) 880px, 100vw';
+---
+
+<div class="read" data-area="writing">
+	{
+		lead && (
+			<figure>
+				<button type="button" {...viewerAttrs(lead)}>
+					<img {...imageAttrs(lead.image)} sizes={sizes} alt={lead.alt || lead.caption} decoding="async" />
+				</button>
+				<figcaption>{lead.caption}</figcaption>
+			</figure>
+		)
+	}
+	{
+		chunks.map((chunk) => {
+			if (chunk.kind === 'heading') return <h2 id={chunk.id}>{chunk.text}</h2>;
+			if (chunk.kind === 'html') return <div class="prose" set:html={chunk.html} />;
+			const image = chunk.kind === 'figure' ? chunk.drawing : chunk.cited;
+			return (
+				<figure>
+					<button type="button" {...viewerAttrs(image)}>
+						<img {...imageAttrs(image.image)} sizes={sizes} alt={image.alt || image.caption} loading="lazy" decoding="async" />
+					</button>
+					<figcaption>
+						{image.caption}
+						{chunk.kind === 'cited' && (
+							<>
+								{' '}
+								Source:{' '}
+								<a href={chunk.cited.sourceUrl} target="_blank" rel="noopener noreferrer">
+									{chunk.cited.sourceCredit}
+								</a>
+							</>
+						)}
+					</figcaption>
+				</figure>
+			);
+		})
+	}
+	{
+		entry.references && entry.references.length > 0 && (
+			<section aria-labelledby="references-heading">
+				<h2 id="references-heading">References</h2>
+				{entry.references.map((ref) => (
+					<figure>
+						<button type="button" {...viewerAttrs(ref)}>
+							<img {...imageAttrs(ref.image)} sizes={sizes} alt={ref.alt || ref.caption} loading="lazy" decoding="async" />
+						</button>
+						<figcaption>
+							{ref.caption} Source:{' '}
+							<a href={ref.sourceUrl} target="_blank" rel="noopener noreferrer">
+								{ref.sourceCredit}
+							</a>
+						</figcaption>
+					</figure>
+				))}
+			</section>
+		)
+	}
+	{
+		entry.bibliography && entry.bibliography.length > 0 && (
+			<section aria-labelledby="bibliography-heading">
+				<h2 id="bibliography-heading">Bibliography</h2>
+				<ul class="bibliography">
+					{entry.bibliography.map((item) => (
+						<li>{item}</li>
+					))}
+				</ul>
+			</section>
+		)
+	}
+</div>
+
+<style>
+	.read {
+		padding: 32px var(--m) 48px;
+		background: var(--tint);
+		font-size: 20px;
+		line-height: 1.6;
+		overflow-wrap: break-word;
+	}
+
+	.read > * {
+		max-width: 660px;
+		margin-inline: auto;
+	}
+
+	.prose :global(* + *) {
+		margin-top: 1em;
+	}
+
+	.prose + .prose {
+		margin-top: 1em;
+	}
+
+	.prose :global(blockquote) {
+		margin-inline: 0;
+		padding-left: 18px;
+		border-left: 6px solid var(--blue);
+	}
+
+	.prose :global(:is(ul, ol)) {
+		padding-left: 1.2em;
+	}
+
+	.prose :global(h3) {
+		margin: 40px 0 12px;
+		font-size: 24px;
+		line-height: 1.2;
+	}
+
+	h2 {
+		margin-top: 64px;
+		margin-bottom: 22px;
+		font-size: 36px;
+		font-weight: 600;
+		line-height: 1.05;
+		letter-spacing: -0.015em;
+		scroll-margin-top: 62px;
+	}
+
+	.read > h2:first-child,
+	section:first-child h2 {
+		margin-top: 0;
+	}
+
+	figure {
+		max-width: none;
+		margin: 32px calc(-1 * var(--m));
+		background: #fff;
+	}
+
+	button {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	img {
+		width: 100%;
+		height: auto;
+	}
+
+	figcaption {
+		padding: 12px var(--m) 18px;
+		font: 400 15px/1.45 var(--mono);
+		overflow-wrap: anywhere;
+	}
+
+	.bibliography {
+		font-size: 18px;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+
+	.bibliography li + li {
+		margin-top: 14px;
+	}
+
+	@media (min-width: 1200px) {
+		.read {
+			padding: 72px var(--m) 96px;
+			font-size: 21px;
+		}
+
+		.read > * {
+			max-width: 693px;
+		}
+
+		.read > figure,
+		section figure {
+			max-width: 880px;
+			margin: 44px auto;
+		}
+
+		h2 {
+			margin-top: 96px;
+			font-size: 52px;
+		}
+	}
+</style>

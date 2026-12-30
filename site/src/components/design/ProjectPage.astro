@@ -1,0 +1,39 @@
+---
+/** A project's own page: its sheet, every other drawing, and the next project. */
+import ProjectSheet from './ProjectSheet.astro';
+import Rows from './Rows.astro';
+import { showcase } from '../../lib/showcase';
+import type { Project } from '../../lib/types';
+
+interface Props {
+	project: Project;
+	kicker?: string;
+	next?: Project;
+}
+
+const { project, kicker, next } = Astro.props;
+const { lead, trio } = showcase(project);
+const shown = new Set([lead, ...trio]);
+const rest = project.drawings.filter((drawing) => !shown.has(drawing));
+---
+
+<ProjectSheet project={project} kicker={kicker} own />
+<div id="drawings" class="white" data-area="projects">
+	<h2 class="sr">Drawings</h2>
+	<Rows drawings={rest} />
+</div>
+{
+	next && (
+		<p class="next terra" data-area="projects">
+			<a class="go" href={`/portfolio/${next.slug}`}>
+				Next: {showcase(next).title}
+			</a>
+		</p>
+	)
+}
+
+<style>
+	.next .go {
+		border-top: 0;
+	}
+</style>
