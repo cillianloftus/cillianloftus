@@ -104,7 +104,6 @@ export interface SocialLink {
 export interface SiteSettings {
 	location?: string;
 	email?: string;
-	cvFile?: string;
 	socialLinks?: SocialLink[];
 }
 

@@ -295,7 +295,6 @@ export async function getSiteSettings(): Promise<SiteSettings | null> {
 			bio,
 			location,
 			email,
-			"cvFile": cvFile.asset->url,
 			socialLinks[]{ name, url, icon },
 		}
 	`);
