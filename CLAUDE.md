@@ -45,6 +45,10 @@ site/                        → cillianloftus.com
 studio/                      → studio.cillianloftus.com
   schemas/
   sanity.config.ts
+studio-loftus/               → studio.cillianloftus.com, Studio Loftus's own
+                             site (not the Sanity Studio). Work is listed in
+                             src/works.ts; styles are a cut-down copy of the
+                             main site's tokens
 scripts/
   pdf_to_png.py              PDF sheet → PNG conversion, long edge capped at
                              5000px by default (settled)
@@ -292,6 +296,8 @@ section, deliberately not per-person access. Checked server-side in
 
 - **Site, content changes**: automatic. Publishing or unpublishing in Sanity
   fires a webhook that runs `.github/workflows/deploy.yml`.
+- **Studio Loftus**: automatic. A push to `main` that touches `studio-loftus/`
+  runs `.github/workflows/deploy-studio-loftus.yml`.
 - **Site, code changes**: automatic. A push to `main` that touches `site/` (or
   the workflow file) runs the same workflow. It can also be run by hand from
   GitHub's Actions tab.

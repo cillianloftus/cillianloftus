@@ -16,8 +16,8 @@ export const AREAS: { id: Area; label: string; colour: string; href: string }[] 
 	...(PHOTOS ? [{ id: 'photos' as const, label: 'Photos', colour: 'sky', href: '/photography' }] : []),
 ];
 
-/** Links to the Studio Loftus section until studio.cillianloftus.com exists. */
-export const STUDIO_URL = '/#studio-loftus';
+/** Studio Loftus's own site, built from studio-loftus/. */
+export const STUDIO_URL = 'https://studio.cillianloftus.com';
 
 export const ABOUT =
 	'I work across architecture, web development and writing, mostly on what’s already there: old buildings in Limerick and how to reuse them, the data centres behind AI, and small tools for everyday use.';

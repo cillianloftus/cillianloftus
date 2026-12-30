@@ -1,0 +1,103 @@
+---
+/** Every page: the name, whatever the page holds, and the foot. */
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '../styles/global.css';
+
+interface Props {
+	title: string;
+	description: string;
+	/** Left out of search results, for the 404. */
+	noindex?: boolean;
+}
+
+const { title, description, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImage = new URL('/og.png', Astro.site).toString();
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#e3b066" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:url" content={canonical} />
+		<meta name="twitter:card" content="summary_large_image" />
+	</head>
+	<body>
+		<main>
+			<slot />
+		</main>
+		<footer>
+			<div class="inner">
+				<a class="go" href="https://cillianloftus.com">By Cillian Loftus</a>
+				<a class="go" href="mailto:hello@cillianloftus.com">hello@cillianloftus.com</a>
+				<p>© {new Date().getFullYear()} Cillian Loftus</p>
+			</div>
+		</footer>
+	</body>
+</html>
+
+<style>
+	main {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		width: 100%;
+		max-width: 1440px;
+		margin: 0 auto;
+	}
+
+	footer {
+		background: #fff;
+	}
+
+	.inner {
+		max-width: 1440px;
+		margin: 0 auto;
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.go + .go,
+	p {
+		border-top: var(--rule);
+	}
+
+	p {
+		padding: 16px var(--m) 20px;
+		font: 400 15px/1.5 var(--mono);
+	}
+
+	@media (min-width: 900px) {
+		.inner {
+			display: grid;
+			grid-template-columns: 1fr 1fr 1fr;
+			align-items: stretch;
+		}
+
+		.go {
+			min-height: 76px;
+			font-size: 17px;
+		}
+
+		.go + .go,
+		p {
+			border-top: 0;
+			border-left: var(--rule);
+		}
+
+		p {
+			display: flex;
+			align-items: center;
+			padding-block: 10px;
+		}
+	}
+</style>
