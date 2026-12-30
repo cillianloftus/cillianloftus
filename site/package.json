@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "postbuild": "node scripts/cv-pdf.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@cloudflare/workers-types": "^5.20260911.1",
+    "playwright-core": "^1.66.1",
     "typescript": "^6.0.3"
   }
 }

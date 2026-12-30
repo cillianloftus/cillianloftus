@@ -12,10 +12,12 @@ export default defineConfig({
 			// though the gate itself (worker/index.ts) is what actually protects
 			// them, this just keeps them from being publicly listed as well.
 			// /chrome isn't real content either, worker/index.ts fetches it
-			// internally as a source for the real header/footer markup.
+			// internally as a source for the real header/footer markup. /cv-print only exists
+			// until scripts/cv-pdf.mjs has turned it into the CV PDF.
 			filter: (page) =>
 				!page.includes('/private/') &&
 				!page.includes('/chrome') &&
+				!page.includes('/cv-print') &&
 				(PHOTOS || !page.includes('/photography')),
 		}),
 	],
