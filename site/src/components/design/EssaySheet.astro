@@ -1,0 +1,80 @@
+---
+/** The award-winning essay, with its way in and the way into the dissertation
+ * it came from. */
+import Sheet from './Sheet.astro';
+import Icon from './Icon.astro';
+import { imageAttrs, viewerAttrs } from '../../lib/images';
+import { paragraphs, readingMinutes, shortAward } from '../../lib/writing';
+import type { WritingEntry } from '../../lib/types';
+
+interface Props {
+	essay: WritingEntry;
+	dissertation?: WritingEntry;
+	/** The sheet heads the essay's own page. */
+	own?: boolean;
+}
+
+const { essay, dissertation, own = false } = Astro.props;
+const href = `/writing/${essay.slug}`;
+const cover = dissertation?.relatedDrawings?.[0] ?? essay.relatedDrawings?.[0];
+const Heading = own ? 'h1' : 'h2';
+const Picture = own ? 'button' : 'a';
+// The essay's own first three sentences, shown on computers.
+const opening = own ? undefined : paragraphs(essay)[0]?.match(/[^.!?]+[.!?]+/g)?.slice(0, 3).join('').trim();
+const awards = [...(essay.awards ?? []), ...(dissertation?.awards ?? [])].map(shortAward);
+---
+
+<Sheet colour="blue" area="writing">
+	<div class="head">
+		<p class="kicker">Writing</p>
+		<Heading class="title">{own ? essay.title : <a href={href}>{essay.title}</a>}</Heading>
+		{essay.summary && <p class="sub">{essay.summary}</p>}
+		{
+			awards.map((award) => (
+				<p class="award">
+					<Icon name="award" />
+					<span>{award}</span>
+				</p>
+			))
+		}
+	</div>
+	<div class="row">
+		{
+			cover && (
+				<Picture
+					class="pic"
+					{...(own ? { type: 'button', ...viewerAttrs(cover) } : { href, tabindex: -1, 'aria-hidden': 'true' })}
+				>
+					<img
+						{...imageAttrs(cover.image, 900)}
+						sizes="(min-width: 1200px) 510px, 62vw"
+						alt={own ? cover.alt || cover.caption : ''}
+						fetchpriority="high"
+						decoding="async"
+					/>
+				</Picture>
+			)
+		}
+		<div class="info">
+			<dl class="facts three">
+				<div>
+					<dt>Kind</dt>
+					<dd>Essay</dd>
+				</div>
+				<div>
+					<dt>Length</dt>
+					<dd>{readingMinutes(essay)} minutes</dd>
+				</div>
+				<div>
+					<dt>Year</dt>
+					<dd>{essay.date.slice(0, 4)}</dd>
+				</div>
+			</dl>
+			<div class="actions">
+				{!own && <a class="go" href={href}>Read the essay</a>}
+				{dissertation && <a class="go" href={`/writing/${dissertation.slug}`}>Read the dissertation</a>}
+			</div>
+		</div>
+	</div>
+	{opening && <p class="opening">{opening}</p>}
+</Sheet>

@@ -1,0 +1,39 @@
+---
+/** One stroke icon set for the redesign: every shape is drawn 18 tall and
+ * centred in a 24 box, with square corners like the CV's. GitHub, Instagram,
+ * Pinterest and pin outlines from Tabler Icons (MIT). */
+const paths = {
+	place: 'M12 21L7.2 17.4A8 8 0 1 1 16.8 17.4zM9.2 11a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 0 0-5.6 0',
+	job: 'M3 7.5h18V21H3zM8 7.5V3h8v4.5M3 13.5h18',
+	studio: 'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',
+	cv: 'M3.5 3h11L20.5 9V21h-17zM14 3v6.5h6.5M7.5 13.5h9M7.5 17h9',
+	email: 'M3 4.5h18v15H3zM3 5.5l9 7.5 9-7.5',
+	linkedin: 'M3 3h18v18H3zM8 11v6M8 7v2M12 17v-6M16 17v-4a2 2 0 1 0-4 0',
+	github: 'M15.02 21.00v-3.52c0 -1 0.1 -1.41 -0.5 -2.01c2.81 -0.3 5.52 -1.41 5.52 -6.03a4.62 4.62 0 0 0 -1.31 -3.21a4.22 4.22 0 0 0 -0.1 -3.21s-1.1 -0.3 -3.52 1.31a12.35 12.35 0 0 0 -6.23 0c-2.41 -1.61 -3.52 -1.31 -3.52 -1.31a4.22 4.22 0 0 0 -0.1 3.21a4.62 4.62 0 0 0 -1.31 3.21c0 4.62 2.71 5.72 5.52 6.03c-0.6 0.6 -0.6 1.21 -0.5 2.01v3.52',
+	instagram: 'M3 7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 0 0-7 0M16.2 7h1.8',
+	pinterest: 'M8 20l4-9M10.7 14c.437 1.263 1.43 2 2.55 2c2.071 0 3.75-1.554 3.75-4a5 5 0 1 0-9.7 1.7M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0',
+	spotify: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7 9c2-1 6-2 10 .5M8 11.973c2.5-1.473 5.5-.973 7.5 .527M9 15c1.5-1 4-1 5 .5',
+	award: 'M12 3a6 6 0 1 0 0 12a6 6 0 0 0 0-12M8.6 14l-1.6 7 5-2.6 5 2.6-1.6-7',
+	made: 'M17 3l4 4L7 21l-4-4zM16.5 7.5L15 6M13.5 10.5L12 9M10.5 13.5L9 12M7.5 16.5L6 15',
+};
+
+export interface Props {
+	name: keyof typeof paths;
+}
+
+const { name } = Astro.props;
+---
+
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]}></path></svg>
+
+<style>
+	.ic {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.75;
+		stroke-miterlimit: 8;
+	}
+</style>

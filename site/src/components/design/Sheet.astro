@@ -1,0 +1,79 @@
+---
+/** The wrapper for one piece of work (see styles/sheet.css). Children: .head,
+ * .row (.pic and .info holding .facts and .actions), then optionally .band,
+ * .text and .opening. */
+import '../../styles/sheet.css';
+import type { Area } from '../../lib/design';
+
+interface Props {
+	colour: 'terra' | 'blue';
+	area: Area;
+	/** Aim to fill one phone screen. */
+	tall?: boolean;
+	/** No photo: on a computer the drawing or contents takes the left half. */
+	wide?: boolean;
+}
+
+const { colour, area, tall = false, wide = false } = Astro.props;
+---
+
+<section class:list={['sheet', colour, { tall, wide }]} data-area={area}>
+	<slot />
+</section>
+
+<script>
+	// On a phone, find the picture column width (50% to 62%) at which the
+	// picture is as tall as the facts beside it. If even the widest isn't
+	// enough, the link moves under the picture. Without this script the column
+	// is simply 52vw.
+	declare global {
+		interface Window {
+			__sheetsCleanup?: () => void;
+		}
+	}
+
+	function balance() {
+		document.querySelectorAll<HTMLElement>('.sheet .row').forEach((row) => {
+			const info = row.querySelector<HTMLElement>('.info');
+			const img = row.querySelector<HTMLImageElement>('.pic img');
+			if (!info || !img) return;
+			row.classList.remove('alt');
+			row.style.removeProperty('--pw');
+			if (window.innerWidth >= 1200) return;
+
+			const ratio = Number(img.getAttribute('width')) / Number(img.getAttribute('height'));
+			const width = row.clientWidth;
+			info.style.alignSelf = 'start';
+			const excess = (w: number) => {
+				row.style.setProperty('--pw', `${w}px`);
+				return info.offsetHeight - w / ratio;
+			};
+			let low = width * 0.5;
+			let high = width * 0.62;
+			if (excess(low) > 0) {
+				if (excess(high) > 0) {
+					row.classList.add('alt');
+				} else {
+					for (let i = 0; i < 8; i++) {
+						const mid = (low + high) / 2;
+						if (excess(mid) > 0) low = mid;
+						else high = mid;
+					}
+					low = high;
+				}
+			}
+			row.style.setProperty('--pw', `${Math.round(low)}px`);
+			info.style.alignSelf = '';
+		});
+	}
+
+	function init() {
+		window.__sheetsCleanup?.();
+		window.addEventListener('resize', balance);
+		window.__sheetsCleanup = () => window.removeEventListener('resize', balance);
+		balance();
+		document.fonts.ready.then(balance);
+	}
+
+	document.addEventListener('astro:page-load', init);
+</script>

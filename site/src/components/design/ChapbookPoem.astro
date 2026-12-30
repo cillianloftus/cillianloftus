@@ -1,0 +1,162 @@
+---
+/** One poem, large on blue, line by line. Shared by the public and private
+ * routes. */
+import { portableTextToHtml } from '../../lib/sanity';
+import { padOrder, sequenceLabelFor, formatFullDate } from '../../lib/chapbook';
+import type { Poem, WritingEntry } from '../../lib/types';
+
+interface Props {
+	entry: WritingEntry;
+	poems: Poem[];
+	poem: Poem;
+	basePath: string;
+}
+
+const { entry, poems, poem, basePath } = Astro.props;
+const index = poems.findIndex((p) => p.order === poem.order);
+const href = (target?: Poem | null) => (target ? `${basePath}/${padOrder(target.order)}` : undefined);
+const previous = index > 0 ? poems[index - 1] : undefined;
+const next = poems[index + 1];
+const previousStarred = poems.filter((p) => p.starred && p.order < poem.order).at(-1);
+const nextStarred = poems.find((p) => p.starred && p.order > poem.order);
+---
+
+<article class="blue" data-area="writing">
+	<div class="sheet-poem">
+		<header>
+			<p class="from"><a href={basePath}>{entry.title}</a></p>
+			<h1 class="title">
+				{sequenceLabelFor(entry.sequenceLabel, poem.order)}
+				{poem.starred && <span role="img" aria-label="Starred">★</span>}
+			</h1>
+			<p class="date">{formatFullDate(poem.date)}</p>
+		</header>
+		<div class="verse" set:html={portableTextToHtml(poem.body)} />
+	</div>
+	<nav aria-label="Poem navigation">
+		<div class="pair">
+			{previous ? <a class="go back" href={href(previous)} rel="prev">Previous</a> : <span />}
+			{next ? <a class="go" href={href(next)} rel="next">Next</a> : <span />}
+		</div>
+		<label class="jump">
+			<span>Jump to</span>
+			<select data-jump>
+				{poems.map((p) => (
+					<option value={href(p)} selected={p.order === poem.order}>
+						{p.starred ? '★ ' : ''}
+						{sequenceLabelFor(entry.sequenceLabel, p.order)}
+					</option>
+				))}
+			</select>
+		</label>
+		{
+			(previousStarred || nextStarred) && (
+				<div class="pair">
+					{previousStarred ? <a class="go back" href={href(previousStarred)}>★ Previous starred</a> : <span />}
+					{nextStarred ? <a class="go" href={href(nextStarred)}>★ Next starred</a> : <span />}
+				</div>
+			)
+		}
+	</nav>
+</article>
+
+<script>
+	import '../../lib/jump';
+</script>
+
+<style>
+	header {
+		padding: 22px var(--m) 24px;
+		border-bottom: var(--rule);
+	}
+
+	.from {
+		margin-bottom: 8px;
+		font-weight: 600;
+	}
+
+	.date {
+		margin-top: 10px;
+		font: 400 15px/1.45 var(--mono);
+	}
+
+	.verse {
+		min-height: 40svh;
+		padding: 28px var(--m) 56px;
+		font-size: 26px;
+		line-height: 1.45;
+		white-space: pre-line;
+		overflow-wrap: break-word;
+	}
+
+	.verse :global(p + p) {
+		margin-top: 1.1em;
+	}
+
+	.pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border-top: var(--rule);
+	}
+
+	.pair .go {
+		border-top: 0;
+	}
+
+	.pair > * + * {
+		border-left: var(--rule);
+	}
+
+	.go.back {
+		flex-direction: row-reverse;
+		justify-content: flex-end;
+	}
+
+	.go.back::after {
+		scale: -1 1;
+	}
+
+	.go.back:is(:hover, :focus-visible)::after {
+		translate: -5px 0;
+	}
+
+	.jump {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 14px var(--m) 18px;
+		border-top: var(--rule);
+		font-weight: 600;
+	}
+
+	select {
+		min-height: 44px;
+		max-width: 100%;
+		padding: 0 12px;
+		border: var(--rule-ink);
+		border-radius: 0;
+		background: #fff;
+		color: var(--ink);
+		font: 400 16px var(--mono);
+	}
+
+	@media (min-width: 1200px) {
+		.sheet-poem {
+			display: grid;
+			grid-template-columns: 5fr 7fr;
+			min-height: 80vh;
+		}
+
+		header {
+			border-bottom: 0;
+		}
+
+		.verse {
+			padding-block: 32px 80px;
+			border-left: var(--rule);
+			font-size: 32px;
+		}
+	}
+</style>

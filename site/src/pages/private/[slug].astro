@@ -1,15 +1,11 @@
 ---
-import Base from '../../layouts/Base.astro';
-import ProjectDetail from '../../components/ProjectDetail.astro';
-import ChapbookLanding from '../../components/ChapbookLanding.astro';
+import Sheet from '../../layouts/Sheet.astro';
+import ProjectPage from '../../components/design/ProjectPage.astro';
+import ChapbookLanding from '../../components/design/ChapbookLanding.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import { getPrivateProjects, getPrivateChapbooks, getPoems, sanityConfigured } from '../../lib/sanity';
 import { projectTypeLabels } from '../../lib/types';
 
-// Two different content types share this one route (both can be marked
-// private, see project.private / writing.private), so each generated path
-// is tagged with which kind it is, and the template below branches on that
-// rather than guessing from shape.
 export async function getStaticPaths() {
 	const projects = sanityConfigured ? await getPrivateProjects() : [];
 	const chapbooks = sanityConfigured ? await getPrivateChapbooks() : [];
@@ -30,18 +26,22 @@ export async function getStaticPaths() {
 }
 
 const props = Astro.props;
-const title =
-	props.kind === 'project' ? props.project.title : props.entry.title;
+const title = props.kind === 'project' ? props.project.title : props.entry.title;
 const description = props.kind === 'project' ? projectTypeLabels(props.project.type) : props.entry.summary;
 ---
 
-<Base title={`${title} · Cillian Loftus`} description={description} noindex>
+<Sheet
+	title={`${title} · Cillian Loftus`}
+	description={description}
+	area={props.kind === 'project' ? 'projects' : 'writing'}
+	noindex
+>
 	{
 		props.kind === 'project' ? (
-			<ProjectDetail project={props.project} eyebrowLabel="Private" />
+			<ProjectPage project={props.project} kicker="Private" />
 		) : (
-			<ChapbookLanding entry={props.entry} poems={props.poems} basePath={`/private/${props.entry.slug}`} eyebrowLabel="Private" />
+			<ChapbookLanding entry={props.entry} poems={props.poems} basePath={`/private/${props.entry.slug}`} kicker="Private" />
 		)
 	}
 	<Lightbox />
-</Base>
+</Sheet>

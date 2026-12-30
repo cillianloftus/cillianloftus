@@ -1,26 +1,26 @@
 ---
-import Base from '../../layouts/Base.astro';
-import ProjectDetail from '../../components/ProjectDetail.astro';
+import Sheet from '../../layouts/Sheet.astro';
+import ProjectPage from '../../components/design/ProjectPage.astro';
 import Lightbox from '../../components/Lightbox.astro';
-import { getProjects, sanityConfigured, urlFor } from '../../lib/sanity';
+import { urlFor } from '../../lib/sanity';
+import { getContent } from '../../lib/content';
 import { projectTypeLabels } from '../../lib/types';
 import { jsonLd } from '../../lib/seo';
 
 export async function getStaticPaths() {
-	const projects = sanityConfigured ? await getProjects() : [];
-	return projects.map((project) => ({
+	const { projects } = await getContent();
+	return projects.map((project, i) => ({
 		params: { slug: project.slug },
-		props: { project },
+		props: { project, next: projects.length > 1 ? projects[(i + 1) % projects.length] : undefined },
 	}));
 }
 
-const { project } = Astro.props;
-const ogImage = project.drawings?.[0]
-	? urlFor(project.drawings[0].image).width(1200).height(630).fit('crop').auto('format').url()
-	: undefined;
+const { project, next } = Astro.props;
+const title = `${project.title} · Cillian Loftus`;
 const typeLabels = projectTypeLabels(project.type);
-
-const projectSchema = {
+const cover = project.drawings[0];
+const ogImage = cover && urlFor(cover.image).width(1200).height(630).fit('crop').auto('format').url();
+const schema = {
 	'@context': 'https://schema.org',
 	'@type': 'CreativeWork',
 	name: project.title,
@@ -33,8 +33,8 @@ const projectSchema = {
 };
 ---
 
-<Base title={`${project.title} · Cillian Loftus`} description={typeLabels} ogImage={ogImage}>
-	<script type="application/ld+json" set:html={jsonLd(projectSchema)} is:inline />
-	<ProjectDetail project={project} eyebrowLabel="Portfolio" eyebrowHref="/portfolio" indexable />
+<Sheet title={title} description={typeLabels} ogImage={ogImage} area="projects">
+	<script type="application/ld+json" is:inline set:html={jsonLd(schema)} />
+	<ProjectPage project={project} next={next} />
 	<Lightbox />
-</Base>
+</Sheet>

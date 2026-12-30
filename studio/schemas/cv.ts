@@ -29,7 +29,7 @@ const entry = defineArrayMember({
 			name: 'dates',
 			title: 'Dates',
 			type: 'string',
-			description: 'Shown exactly as typed, e.g. "September 2026 - Present".',
+			description: 'Shown exactly as typed, e.g. "September 2026 to present".',
 		}),
 		defineField({
 			name: 'href',
@@ -53,7 +53,13 @@ export default defineType({
 	initialValue: withKeys(defaults) as Record<string, unknown>,
 	fields: [
 		defineField({ name: 'title', title: 'Title under your name', type: 'string' }),
-		defineField({ name: 'about', title: 'About Me', type: 'text', rows: 6 }),
+		defineField({
+			name: 'about',
+			title: 'About Me',
+			type: 'text',
+			rows: 6,
+			description: 'Shown on the PDF only.',
+		}),
 		defineField({
 			name: 'experience',
 			title: 'Work Experience',

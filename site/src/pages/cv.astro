@@ -1,507 +1,164 @@
 ---
-import Base from '../layouts/Base.astro';
-import Icon from '../components/icons/Icon.astro';
+import Sheet from '../layouts/Sheet.astro';
+import Icon from '../components/design/Icon.astro';
 import { cvPdfPath, getCv } from '../lib/cv';
 import { getSiteSettings, sanityConfigured } from '../lib/sanity';
-
-const fallbackLocation = 'Castlebar, Co. Mayo';
-const fallbackEmail = 'hello@cillianloftus.com';
+import { PLACE } from '../lib/design';
 
 const siteSettings = sanityConfigured ? await getSiteSettings() : null;
+const email = siteSettings?.email || 'hello@cillianloftus.com';
 
-const location = siteSettings?.location || fallbackLocation;
-const email = siteSettings?.email || fallbackEmail;
+const { title, experience, education, research, awards, skillGroups, languages } = await getCv();
 
-const { title, about, experience, education, research, awards, skillGroups, languages } = await getCv();
+// Languages are their own list in the Studio, and one more skills group here.
+const skills = [
+	...skillGroups.map((group) => ({ ...group, id: undefined as string | undefined })),
+	...(languages.length > 0
+		? [
+				{
+					heading: 'Languages',
+					id: 'languages-heading',
+					levels: languages.map(({ label, value }) => ({ label, items: [value] })),
+				},
+			]
+		: []),
+];
 ---
 
-<Base
-	title="CV · Cillian Loftus"
-	description="Cillian Loftus's CV: education, experience, and research."
->
-	<section class="cv-page" data-pagefind-body>
-		<header class="cv-page-header">
-			<div>
-				<p class="eyebrow">Curriculum Vitae</p>
-				<h1 data-pagefind-meta="title">Cillian Loftus</h1>
-				{title && <p class="cv-title">{title}</p>}
-				<ul class="cv-contact">
-					<li>
-						<Icon name="location" size={14} />
-						{location}
-					</li>
-					<li>
-						<Icon name="email" size={14} />
-						<a href={`mailto:${email}`}>{email}</a>
-					</li>
-				</ul>
-			</div>
-			<a class="cv-download" href={cvPdfPath} download="Cillian Loftus - CV.pdf">Download PDF</a>
+<Sheet title="CV · Cillian Loftus" description="Cillian Loftus's CV: education, experience, and research." name="CV">
+	<div class="doc">
+		<header class="doc-head">
+			<h1 class="title">CV</h1>
+			{
+				title && (
+					<p>
+						{/* Breaks between the comma-separated parts, never inside one. */}
+						{title.split(', ').map((part, i) => (
+							<>
+								{i > 0 && ', '}
+								<span class="nowrap">{part}</span>
+							</>
+						))}
+					</p>
+				)
+			}
+			<ul class="contact">
+				<li><Icon name="place" /><span>{PLACE}</span></li>
+				<li><Icon name="email" /><a href={`mailto:${email}`}>{email}</a></li>
+			</ul>
 		</header>
+		<a class="go download" href={cvPdfPath} download="Cillian Loftus - CV.pdf">Download as a PDF</a>
 
-		<div class="cv-layout">
-			<aside class="cv-sidebar">
-				<div class="sidebar-panel sidebar-panel-top">
-					<section aria-labelledby="about-heading">
-						<h2 id="about-heading">About Me</h2>
-						<p>{about}</p>
-					</section>
-				</div>
-
-				<div class="sidebar-panel sidebar-panel-bottom">
-					<section aria-labelledby="awards-heading">
-						<h2 id="awards-heading">Awards</h2>
-						<ul class="entry-list">
-							{
-								awards.map((award) => (
-									<li class="entry">
-										<h3>{award.title}</h3>
-										<p class="entry-meta">{award.org}</p>
-										<p class="entry-description">{award.description}</p>
-									</li>
-								))
-							}
-						</ul>
-					</section>
-
-					<section aria-labelledby="skills-heading">
-						<h2 id="skills-heading">Skills</h2>
-						{
-							skillGroups.map((group) => (
-								<div class="skill-group">
-									<h3>{group.heading}</h3>
-									<div class="level-list">
-										{group.levels.map((level) => (
-											<p class="level-line">
-												{level.label && (
-													<>
-														<strong class="level-label">{level.label}</strong>
-														{' · '}
-													</>
-												)}
-												{level.items.join(', ')}
+		<div class="columns">
+			<div>
+				{
+					[
+						{ heading: 'Work experience', id: 'experience-heading', band: 'var(--ink)', entries: experience },
+						{ heading: 'Education', id: 'education-heading', band: 'var(--terra)', entries: education },
+					].map((section) => (
+						<section class="band" style={`--c:${section.band}`}>
+							<h2 id={section.id}>{section.heading}</h2>
+							<ul class="entries">
+								{section.entries.map((entry) => (
+									<li>
+										<h3>{entry.title}</h3>
+										{(entry.org || entry.dates) && (
+											<p class="meta">
+												{entry.org}
+												{entry.org && entry.dates && <br />}
+												{entry.dates}
 											</p>
-										))}
-									</div>
-								</div>
-							))
-						}
-					</section>
-
-					<section aria-labelledby="languages-heading">
-						<h2 id="languages-heading">Languages</h2>
-						<div class="level-list">
-							{
-								languages.map((lang) => (
-									<p class="level-line">
-										<strong class="level-label">{lang.label}</strong>
-										{' · '}
-										{lang.value}
-									</p>
-								))
-							}
-						</div>
-					</section>
-				</div>
-			</aside>
-
-			<div class="cv-main">
-				<section aria-labelledby="experience-heading">
-					<h2 id="experience-heading">Work Experience</h2>
-					<ul class="entry-list">
-						{
-							experience.map((job) => (
-								<li class="entry">
-									<h3>{job.title}</h3>
-									<p class="entry-meta">
-										{[job.org, job.dates].filter(Boolean).join(' · ')}
-									</p>
-									{job.bullets.length > 0 && (
-										<ul class="entry-bullets">
-											{job.bullets.map((bullet) => (
-												<li>{bullet}</li>
-											))}
-										</ul>
-									)}
-								</li>
-							))
-						}
-					</ul>
-				</section>
-
-				<section aria-labelledby="education-heading">
-					<h2 id="education-heading">Education</h2>
-					<ul class="entry-list">
-						{
-							education.map((entry) => (
-								<li class="entry">
-									<h3>{entry.title}</h3>
-									<p class="entry-meta">
-										{[entry.org, entry.dates].filter(Boolean).join(' · ')}
-									</p>
-									{entry.bullets.length > 0 && (
-										<ul class="entry-bullets">
-											{entry.bullets.map((bullet) => (
-												<li>{bullet}</li>
-											))}
-										</ul>
-									)}
-								</li>
-							))
-						}
-					</ul>
-				</section>
-
-				<section aria-labelledby="research-heading">
+										)}
+										{entry.bullets.length > 0 && (
+											<ul class="bullets">
+												{entry.bullets.map((bullet) => (
+													<li>{bullet}</li>
+												))}
+											</ul>
+										)}
+									</li>
+								))}
+							</ul>
+						</section>
+					))
+				}
+			</div>
+			<div>
+				<section class="band" style="--c:var(--blue)">
 					<h2 id="research-heading">Research</h2>
-					<ul class="entry-list">
-						{
-							research.map((entry) => (
-								<li class="entry">
-									<h3>
-										{entry.href ? <a href={entry.href}>{entry.title}</a> : entry.title}
-									</h3>
-									<p class="entry-meta">
-										{[entry.org, entry.dates].filter(Boolean).join(' · ')}
+					{
+						research.map((entry) => (
+							<>
+								<h3>
+									{entry.href ? <a href={entry.href}>{entry.title}</a> : entry.title}
+								</h3>
+								{(entry.org || entry.dates) && (
+									<p class="meta">
+										{entry.org}
+										{entry.org && entry.dates && <br />}
+										{entry.dates}
 									</p>
-									{entry.bullets.length > 0 && (
-										<ul class="entry-bullets">
-											{entry.bullets.map((bullet) => (
-												<li>{bullet}</li>
-											))}
-										</ul>
-									)}
-								</li>
-							))
-						}
-					</ul>
+								)}
+								{entry.bullets.length > 0 && (
+									<ul class="bullets">
+										{entry.bullets.map((bullet) => (
+											<li>{bullet}</li>
+										))}
+									</ul>
+								)}
+							</>
+						))
+					}
+					<h2 class="second" id="awards-heading">Awards</h2>
+					{
+						awards.map((award) => (
+							<div class="prize">
+								<Icon name="award" />
+								<div>
+									<h3>{award.title}</h3>
+									{award.org && <p class="meta">{award.org}</p>}
+									{award.description && <p>{award.description}</p>}
+								</div>
+							</div>
+						))
+					}
+				</section>
+				<section class="band" style="--c:var(--ochre)">
+					<h2 id="skills-heading">Skills</h2>
+					{
+						skills.map((group) => (
+							<>
+								<h3 id={group.id}>{group.heading}</h3>
+								<dl class="levels">
+									{group.levels.map((level) => (
+										<div>
+											{level.label && <dt>{level.label}</dt>}
+											<dd>{level.items.join(', ')}</dd>
+										</div>
+									))}
+								</dl>
+							</>
+						))
+					}
 				</section>
 			</div>
 		</div>
-	</section>
-</Base>
+	</div>
+</Sheet>
 
 <style>
-	.cv-page {
-		--cv-name-size: 1.75rem;
-		--cv-section-size: 0.8125rem;
-		--cv-entry-size: 1.0625rem;
-		--cv-body-size: 0.9375rem;
-		--cv-small-size: 0.8125rem;
-
-		padding-block: var(--space-4) var(--space-5);
-		font-size: var(--cv-body-size);
+	.download {
+		border-bottom: var(--rule-ink);
 	}
 
-	.cv-page-header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--space-3);
-		margin-bottom: var(--space-5);
-		padding-bottom: var(--space-4);
-		border-bottom: 1px solid var(--color-border);
-	}
-
-	@media (max-width: 699px) {
-		.cv-page-header {
-			margin-bottom: var(--space-4);
-			padding-bottom: var(--space-3);
-		}
-	}
-
-	@media (max-width: 599px) {
-		.cv-page-header {
-			flex-direction: column;
-			align-items: stretch;
-		}
-
-		.cv-download {
-			justify-content: center;
-		}
-	}
-
-	.eyebrow {
-		font-size: var(--cv-small-size);
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-2);
-	}
-
-	.cv-page-header h1 {
-		font-family: var(--font-sans);
-		font-size: var(--cv-name-size);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.02em;
-		margin-bottom: var(--space-1);
-	}
-
-	.cv-title {
-		font-size: var(--cv-body-size);
-		color: var(--color-text-muted);
-		margin-bottom: var(--space-3);
-	}
-
-	.cv-contact {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-3);
-		list-style: none;
-		margin-top: var(--space-2);
-		font-size: var(--cv-small-size);
-		color: var(--color-text-muted);
-	}
-
-	@media (max-width: 699px) {
-		.cv-contact {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: var(--space-1);
-		}
-	}
-
-	.cv-contact li {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.6em;
-	}
-
-
-	.cv-contact a {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.cv-contact a:hover,
-	.cv-contact a:focus-visible {
-		color: var(--color-accent);
-	}
-
-	.cv-download {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		padding-inline: var(--space-3);
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		text-decoration: none;
-		font-size: var(--cv-small-size);
-		font-weight: 600;
-		color: var(--color-text);
-		white-space: nowrap;
-		transition:
-			border-color 0.15s ease,
-			color 0.15s ease;
-	}
-
-	.cv-download:hover,
-	.cv-download:focus-visible {
-		border-color: var(--color-accent);
-		color: var(--color-accent);
-	}
-
-	.cv-layout {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-	}
-
-	.cv-sidebar,
-	.cv-main {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		font-size: var(--cv-body-size);
-	}
-
-	.cv-sidebar {
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		padding: var(--space-3);
-	}
-
-	.cv-main {
-		gap: var(--space-3);
-	}
-
-	.cv-main > section + section {
-		border-top: 1px solid var(--color-border);
-		padding-top: var(--space-3);
-	}
-
-	.sidebar-panel {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-
-	.sidebar-panel > section + section {
-		border-top: 1px solid var(--color-border);
-		padding-top: var(--space-3);
-	}
-
-	.cv-sidebar h2,
-	.cv-main h2 {
-		font-size: var(--cv-section-size);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--color-text);
-		margin-bottom: var(--space-2);
-	}
-
-	.skill-group {
-		margin-bottom: var(--space-2);
-	}
-
-	.skill-group h3 {
-		font-size: var(--cv-body-size);
-		font-weight: 700;
-		margin-bottom: 0.4em;
-	}
-
-	.level-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.35em;
-		font-size: var(--cv-small-size);
-	}
-
-	.level-line {
-		margin: 0;
-	}
-
-	.level-label {
-		font-weight: 600;
-	}
-
-	.entry-list {
-		list-style: disc;
-		padding-left: 1.2em;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-
-	.entry-list > .entry::marker {
-		color: var(--color-accent);
-	}
-
-	.entry h3 {
-		font-family: var(--font-sans);
-		font-size: var(--cv-entry-size);
-		font-weight: 600;
-	}
-
-	.cv-sidebar .entry h3 {
-		font-size: var(--cv-body-size);
-	}
-
-	.entry h3 a {
-		text-decoration: none;
-		color: inherit;
-		border-bottom: 1px solid var(--color-border);
-		transition: border-color 0.15s ease;
-	}
-
-	.entry h3 a:hover,
-	.entry h3 a:focus-visible {
-		border-color: var(--color-accent);
-	}
-
-	.entry-meta {
-		font-size: var(--cv-small-size);
-		color: var(--color-text-muted);
-		margin-top: 0.2em;
-		margin-bottom: var(--space-2);
-	}
-
-	.entry-description {
-		font-size: var(--cv-small-size);
-	}
-
-	.cv-sidebar .entry-meta {
-		margin-bottom: 0.3em;
-	}
-
-	.entry-bullets {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4em;
-		padding-left: 1.1em;
-	}
-
-	@media (max-width: 699px) {
-		.cv-page {
-			padding-bottom: var(--space-4);
-		}
-	}
-
-	@media (max-width: 799px) {
-		.cv-layout {
-			gap: var(--space-4);
-		}
-
-		.cv-sidebar {
-			display: contents;
-		}
-
-		.sidebar-panel {
-			background: var(--color-surface-strong, var(--color-surface));
-			border: 1px solid var(--color-border);
-			padding: var(--space-3);
-		}
-
-		.sidebar-panel-top {
-			order: 1;
-		}
-
-		.cv-main {
-			order: 2;
-		}
-
-		.sidebar-panel-bottom {
-			order: 3;
-		}
-	}
-
-	@media (min-width: 800px) {
-		.cv-layout {
-			flex-direction: row;
-			align-items: stretch;
-		}
-
-		.cv-sidebar {
-			flex: 0 0 21rem;
-			gap: var(--space-3);
-		}
-
-		.sidebar-panel-bottom {
-			border-top: 1px solid var(--color-border);
-			padding-top: var(--space-3);
-		}
-
-		.cv-main {
-			flex: 1;
-			min-width: 0;
-		}
-	}
-</style>
-
-<style is:global>
 	@media print {
-		.site-header,
-		.site-footer,
-		.cv-download {
-			display: none;
+		:global(:is(.intro, .strip, .foot, footer, .skip)),
+		.download {
+			display: none !important;
 		}
 
-		.cv-layout {
-			display: block;
+		:global(.frame) {
+			display: block !important;
 		}
 	}
 </style>

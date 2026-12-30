@@ -1,0 +1,134 @@
+---
+/** A chapbook's front page: what it is, where to begin, and any poem. Shared
+ * by the public and private routes. */
+import { portableTextToHtml } from '../../lib/sanity';
+import { padOrder, sequenceLabelFor } from '../../lib/chapbook';
+import type { Poem, WritingEntry } from '../../lib/types';
+
+interface Props {
+	entry: WritingEntry;
+	poems: Poem[];
+	/** e.g. "/writing/my-chapbook" or "/private/my-chapbook". */
+	basePath: string;
+	kicker?: string;
+}
+
+const { entry, poems, basePath, kicker } = Astro.props;
+const intro = portableTextToHtml(entry.body as Parameters<typeof portableTextToHtml>[0]);
+const starred = poems.filter((poem) => poem.starred);
+const first = poems[0];
+const day = (date: string) =>
+	new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const meta = first
+	? `${poems.length} poem${poems.length === 1 ? '' : 's'} · ${day(first.date)} to ${day(poems[poems.length - 1].date)}`
+	: undefined;
+---
+
+<article data-area="writing">
+	<header class="blue">
+		{kicker && <p class="kicker">{kicker}</p>}
+		<h1 class="title">{entry.title}</h1>
+		{meta && <p class="meta">{meta}</p>}
+	</header>
+	{intro && <div class="intro-text" set:html={intro} />}
+	{
+		first && (
+			<div class="blue">
+				<a class="go" href={`${basePath}/${padOrder(first.order)}`}>
+					Begin reading
+				</a>
+				<label class="jump">
+					<span>Jump to</span>
+					<select data-jump>
+						<option value="">{sequenceLabelFor(entry.sequenceLabel, first.order)}…</option>
+						{poems.map((poem) => (
+							<option value={`${basePath}/${padOrder(poem.order)}`}>
+								{poem.starred ? '★ ' : ''}
+								{sequenceLabelFor(entry.sequenceLabel, poem.order)}
+							</option>
+						))}
+					</select>
+				</label>
+			</div>
+		)
+	}
+	{
+		starred.length > 0 && (
+			<section class="blue starred">
+				<h2>Starred</h2>
+				{starred.map((poem) => (
+					<a class="go" href={`${basePath}/${padOrder(poem.order)}`}>
+						{sequenceLabelFor(entry.sequenceLabel, poem.order)}
+					</a>
+				))}
+			</section>
+		)
+	}
+</article>
+
+<script>
+	import '../../lib/jump';
+</script>
+
+<style>
+	header {
+		padding: 26px var(--m) 30px;
+	}
+
+	.kicker {
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	.meta {
+		margin-top: 12px;
+		font: 400 15px/1.45 var(--mono);
+	}
+
+	.intro-text {
+		padding: 28px var(--m) 36px;
+		background: var(--tint);
+		font-size: 20px;
+		line-height: 1.6;
+	}
+
+	.intro-text :global(p) {
+		max-width: 660px;
+	}
+
+	.intro-text :global(p + p) {
+		margin-top: 1em;
+	}
+
+	.jump {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 14px var(--m) 18px;
+		border-top: var(--rule);
+		font-weight: 600;
+	}
+
+	select {
+		min-height: 44px;
+		max-width: 100%;
+		padding: 0 12px;
+		border: var(--rule-ink);
+		border-radius: 0;
+		background: #fff;
+		color: var(--ink);
+		font: 400 16px var(--mono);
+	}
+
+	.starred {
+		border-top: 2px dotted #fff;
+	}
+
+	.starred h2 {
+		padding: 24px var(--m) 14px;
+		font-size: 24px;
+		font-weight: 600;
+	}
+</style>

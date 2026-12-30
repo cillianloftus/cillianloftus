@@ -1,0 +1,161 @@
+---
+import Icon from './Icon.astro';
+import { STUDIO_URL } from '../../lib/design';
+import { getSiteInfo } from '../../lib/settings';
+
+const { socialLinks } = await getSiteInfo();
+const social = (icon: string) => socialLinks.find((link) => link.icon === icon);
+const out = (label: string, icon: 'email' | 'linkedin' | 'github' | 'instagram' | 'pinterest' | 'spotify') => ({
+	label,
+	icon,
+	href: social(icon)?.href,
+});
+const links = [
+	{ label: 'CV', href: '/cv', icon: 'cv' as const },
+	out('Email', 'email'),
+	{ label: 'Studio Loftus', href: STUDIO_URL, icon: 'studio' as const },
+	out('LinkedIn', 'linkedin'),
+	out('GitHub', 'github'),
+	out('Instagram', 'instagram'),
+	out('Pinterest', 'pinterest'),
+	out('Spotify', 'spotify'),
+].filter((link) => link.href);
+
+// The revision date on the title block: the month the site was last built.
+const built = new Date();
+const month = built.toLocaleDateString('en-IE', { month: 'long', year: 'numeric', timeZone: 'Europe/Dublin' });
+---
+
+<footer>
+	<div class="made">
+		<p class="by"><span>Designed and built</span> <span>by Cillian Loftus</span></p>
+		<a class="how" href="/colophon"><Icon name="made" /><span>How it was made</span></a>
+		<p class="rev"><span>Last updated {month}.</span> <span>© {built.getFullYear()} Cillian Loftus</span></p>
+	</div>
+	<ul class="links">
+		{
+			links.map((link) => (
+				<li>
+					<a href={link.href}>
+						<Icon name={link.icon} />
+						{link.label}
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</footer>
+
+<style>
+	footer {
+		background: #fff;
+		color: var(--ink);
+	}
+
+	.made {
+		padding: clamp(24px, 7.4vw, 36px) var(--m) 22px;
+		border-bottom: 2px dotted var(--ink);
+	}
+
+	.by {
+		font-size: clamp(14px, 4.6vw, 22px);
+		font-weight: 600;
+		line-height: 1.06;
+		letter-spacing: -0.018em;
+		white-space: nowrap;
+	}
+
+	.how {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		margin-top: 8px;
+		font-size: clamp(16px, 4vw, 18px);
+		text-decoration: none;
+	}
+
+	.how span {
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
+		text-decoration-thickness: 1px;
+	}
+
+	.how::after {
+		content: '';
+		width: 17px;
+		height: 10px;
+		background: currentColor;
+		clip-path: var(--arrow);
+		transition: translate 0.2s ease;
+	}
+
+	.how:hover::after,
+	.how:focus-visible::after,
+	.how:active::after {
+		translate: 5px 0;
+	}
+
+	.rev {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		margin-top: 14px;
+		font: 400 15px/1.5 var(--mono);
+	}
+
+	.links {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		padding: 22px var(--m) calc(36px + env(safe-area-inset-bottom));
+	}
+
+	.links a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		font-size: clamp(14px, 3.8vw, 17px);
+		font-weight: 600;
+		letter-spacing: -0.012em;
+		text-decoration: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.how::after {
+			transition: none;
+			translate: none !important;
+		}
+	}
+
+	@media (min-width: 1200px) {
+		footer {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			border-top: var(--rule-ink);
+		}
+
+		.made {
+			padding: 46px var(--m);
+			border: 0;
+		}
+
+		.by {
+			font-size: 22px;
+		}
+
+		.rev {
+			margin-top: 10px;
+		}
+
+		.links {
+			align-content: start;
+			padding: 46px var(--m) 50px;
+		}
+
+		.links a {
+			min-height: 44px;
+			font-size: 15px;
+		}
+	}
+</style>

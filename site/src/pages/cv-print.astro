@@ -1,6 +1,7 @@
 ---
 import { getCv, type CvEntry } from '../lib/cv';
 import { getSiteSettings, sanityConfigured } from '../lib/sanity';
+import { PLACE } from '../lib/design';
 import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-400-italic.css';
 import '@fontsource/ibm-plex-sans/latin-500.css';
@@ -14,7 +15,6 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 
 const cv = await getCv();
 const settings = sanityConfigured ? await getSiteSettings() : null;
-const location = settings?.location || 'Castlebar, Co. Mayo';
 const email = settings?.email || 'hello@cillianloftus.com';
 
 const sections: { heading: string; entries: CvEntry[]; id: string }[] = [
@@ -40,12 +40,23 @@ const absolute = (href: string) => new URL(href, Astro.site).toString();
 		<div class="column column-side">
 			<header>
 				<h1>Cillian Loftus</h1>
-				{cv.title && <p class="role">{cv.title}</p>}
+				{
+					cv.title && (
+						<p class="role">
+							{cv.title.split(', ').map((part, i) => (
+								<>
+									{i > 0 && ', '}
+									<span class="part">{part}</span>
+								</>
+							))}
+						</p>
+					)
+				}
 				<address>
 					<span>
 						<svg viewBox="0 0 24 24" aria-hidden="true"
 							><path d="M12 22s7-7 7-13a7 7 0 0 0-14 0c0 6 7 13 7 13z"></path><circle cx="12" cy="9" r="2.5"></circle></svg
-						>{location}
+						>{PLACE}
 					</span>
 					<a href={`mailto:${email}`}>
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"></path></svg>{email}
@@ -275,6 +286,11 @@ const absolute = (href: string) => new URL(href, Astro.site).toString();
 		font-size: 12pt;
 	}
 
+	/* Breaks between the comma-separated parts, never inside one. */
+	.part {
+		white-space: nowrap;
+	}
+
 	address {
 		margin-top: calc(5mm * var(--space));
 		font-style: normal;
@@ -351,6 +367,11 @@ const absolute = (href: string) => new URL(href, Astro.site).toString();
 	p,
 	li {
 		text-wrap: pretty;
+	}
+
+	/* "Level | skills" lines: `pretty` would strand the label on its own line. */
+	.skill-group p {
+		text-wrap: wrap;
 	}
 
 	ul {
