@@ -572,6 +572,16 @@ const groups = [
 		grid-template-columns: repeat(3, 1fr);
 	}
 
+	/* The rows' lines are their ink background showing through the gaps, which
+	   would fill a part-empty last row. In the grids each tile draws its own. */
+	:is(.medium, .small) .list :global(.rows) {
+		background: none;
+	}
+
+	:is(.medium, .small) .list :global(.drawing-item) {
+		box-shadow: 0 0 0 1.5px var(--ink);
+	}
+
 	:is(.medium, .small) .list :global(figcaption) {
 		display: none;
 	}
